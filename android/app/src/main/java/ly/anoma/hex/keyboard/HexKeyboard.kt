@@ -163,6 +163,7 @@ class HexKeyboard : InputMethodService() {
         if (key == TypingPreferences.NUMBER_ROW) engine.numberRowChanged()
         if (key == TypingPreferences.SWIFTKEY_LAYOUT) engine.swiftKeyLayoutChanged()
         if (key == TypingPreferences.COMPACT_GERMAN) engine.compactGermanChanged()
+        if (key == TypingPreferences.SNUG_BOTTOM) rebuildKeyboard()
         if (key == TypingPreferences.HUNGARIAN_QWERTY) engine.hungarianQwertyChanged()
         // Labs › Keyboard › Arabic layout: turning it on or off draws العربية's keys, or the layout it falls back to.
         if (key == TypingPreferences.ARABIC_LAYOUT || key == TypingPreferences.KOREAN_LAYOUT) engine.configureTyping()
@@ -356,6 +357,17 @@ class HexKeyboard : InputMethodService() {
             })
             view = it; engine.surface = it
         }
+    }
+
+    /** A lab that changes the keys' geometry changed: build the keyboard again, as a mode change does. */
+    private fun rebuildKeyboard() {
+        if (view == null) return
+        setInputView(inputView())
+        if (!isInputViewShown) return
+        engine.configureTyping()
+        view?.status(capture.phase, idleHint())
+        viewing = true
+        watchClipboard()
     }
 
     /** The voice subtype, or its lab, changed under a shown or remembered view: swap it and start dictation.
