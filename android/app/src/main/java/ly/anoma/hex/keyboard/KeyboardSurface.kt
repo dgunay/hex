@@ -1,5 +1,6 @@
 package ly.anoma.hex.keyboard
 
+import ly.anoma.hex.typing.KeyGrid
 import ly.anoma.hex.typing.Suggestion
 
 /** What the engine shows: the keys' page and the strip's slots. */
@@ -14,4 +15,6 @@ internal interface KeyboardSurface {
     fun undoDictation(shown: Boolean)
     /** The strip's tools changed (Labs › Keyboard › Keyboard tools): Undo follows the last autocorrection. */
     fun toolsChanged() {}
+    /** The letter keys' centres, for reading a word you went back to (Keyboard › Fix earlier words). */
+    fun keyGrid(): KeyGrid? = null
 }
