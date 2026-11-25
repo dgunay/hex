@@ -28,6 +28,9 @@ internal class KeyGrid @JvmOverloads constructor(val centres: Map<Char, KeyPoint
 internal class SpatialDecoder(val model: TypingModel) {
     /** Your own words (`PersonalWords`), read beside the model's; null or empty without any. */
     @Volatile var personal: PersonalWords? = null
+    /** Keyboard › Stronger autocorrect: two edits for longer words, and a spelling that is no word at all priced
+     * higher ([STRONG_UNKNOWN_COST]), so sloppier typing still corrects. Off reads exactly as before. */
+    @Volatile var strong = false
     /** Keyboard › Swipe typing's reader for this language, made at the first swipe. */
     val swipe by lazy { SwipeReader(this) }
     /** `spaceCost`: what reading this tap as a space the finger missed costs when it landed on
@@ -211,6 +214,10 @@ internal class SpatialDecoder(val model: TypingModel) {
         return found.map { Found(it.key, it.value) }
     }
 
+    // How many edits (a letter added, dropped or two swapped) a typed word may be from a reading: one, and with
+    // [strong] two from [TWO_EDITS_FROM] letters on, so a long word with two slips ("kehbaodd") still reads as meant.
+    private fun edits(length: Int) = if (strong && length >= TWO_EDITS_FROM) 2 else 1
+
     /** [letterSpaces]: Labs › Keyboard › Letters over the space bar as spaces (#3233), which also reads several bottom-row
      * taps over the bar in one word as spaces, and one ending it ([spaceTapReading]). [shifted]: Labs › Keyboard › Whole
      * word one key off (#3378), the word's taps each moved by one key ([ShiftedHand.taps]), asked for only for a spelling
@@ -230,7 +237,7 @@ internal class SpatialDecoder(val model: TypingModel) {
             literal >= 0 -> model.languageCost(previous, literal)
             listed != null -> listed
             knownLiteral -> 15.0
-            else -> 22.0
+            else -> if (strong) STRONG_UNKNOWN_COST else 22.0
         }
         // One of your own words scores as a moderately common one (about the 10,000th).
         if (yours >= 0) lm = minOf(lm, USER_WORD_COST)
@@ -239,9 +246,9 @@ internal class SpatialDecoder(val model: TypingModel) {
         if (!cost.isFinite()) return none
         val readings = ArrayList<Reading>()
         // iOS applies the language score only to the five best spatial readings.
-        for ((w, spatial) in search(taps, 0, taps.size, 1, swears, previous).sortedWith(spatialOrder).take(5)) if (w != literal)
+        for ((w, spatial) in search(taps, 0, taps.size, edits(typed.length), swears, previous).sortedWith(spatialOrder).take(5)) if (w != literal)
             readings.add(Reading(model.text(w), spatial + lmWeight * model.languageCost(previous, w), model.frequencyCost(w)))
-        if (personal != null) for ((w, spatial) in search(taps, 0, taps.size, 1, swears, previous, personal).sortedWith(spatialOrder).take(3))
+        if (personal != null) for ((w, spatial) in search(taps, 0, taps.size, edits(typed.length), swears, previous, personal).sortedWith(spatialOrder).take(3))
             if (w != yours) readings.add(Reading(personal.text(w), spatial + lmWeight * USER_WORD_COST, (USER_WORD_COST * 8).toInt()))
         if (taps.size >= 3) {
             fun alone(f: Found) = model.length(f.word) > 1 || model.frequencyCost(f.word) < 56
@@ -349,7 +356,7 @@ internal class SpatialDecoder(val model: TypingModel) {
             literal >= 0 -> model.languageCost(previous, literal)
             listed != null -> listed
             knownLiteral -> 15.0
-            else -> 22.0
+            else -> if (strong) STRONG_UNKNOWN_COST else 22.0
         }
         if (yours >= 0) lm = minOf(lm, USER_WORD_COST)
         var cost = lmWeight * lm
@@ -368,7 +375,7 @@ internal class SpatialDecoder(val model: TypingModel) {
         if (codes.any { it == 0 }) return false
         // One alignment the search also tries usually clears it already: no search then.
         aligned(codes, taps)?.let { if (cost - (it + lmWeight * readingLm) >= margin) return true }
-        val spatial = search(taps, 0, taps.size, 1, swears, previous, OneWord(codes)).firstOrNull()?.cost ?: return false
+        val spatial = search(taps, 0, taps.size, edits(typed.length), swears, previous, OneWord(codes)).firstOrNull()?.cost ?: return false
         return cost - (spatial + lmWeight * readingLm) >= margin
     }
 
@@ -579,6 +586,8 @@ internal class SpatialDecoder(val model: TypingModel) {
     companion object {
         private val spatialOrder = compareBy<Found> { it.cost }.thenBy { it.word }
         const val EDIT_COST = 7.0
+        const val TWO_EDITS_FROM = 6
+        const val STRONG_UNKNOWN_COST = 30.0
         const val MAX_TAP_COST = 9.0
         // An accented letter typed as its base letter's key (é from e).
         const val ACCENT_COST = 1.0

@@ -571,6 +571,7 @@ internal class KeyboardEngine(
                         it.standIn = standIn
                         it.suggestSwearWords = feedback.suggestSwearWords
                         it.letterSpaces = feedback.letterSpaces
+                        it.decoder.strong = feedback.strongAutocorrect
                         it.shiftedWords = feedback.shiftedWords
                         it.addsCapitals = feedback.autoCapitalize
                         it.adaptive = adaptive
