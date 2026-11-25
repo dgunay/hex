@@ -167,6 +167,13 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var adaptiveTouch: Boolean
         get() = prefs.getBoolean(ADAPTIVE_TOUCH, false)
         set(value) { prefs.edit().putBoolean(ADAPTIVE_TOUCH, value).apply() }
+    /** Labs › Keyboard › Neural autocorrect: English words are corrected with a small language model reading the
+     * text before them ([NeuralAutocorrect]), once its download is in. Off by default. */
+    var neuralAutocorrect: Boolean
+        get() = prefs.getBoolean(NEURAL_AUTOCORRECT, false)
+        set(value) { prefs.edit().putBoolean(NEURAL_AUTOCORRECT, value).apply() }
+    /** How long space waits for Neural autocorrect's model before the word pairs decide, in ms. Not in Settings. */
+    val neuralBudget: Int get() = prefs.getInt(NEURAL_BUDGET, NEURAL_BUDGET_DEFAULT).coerceIn(5, 5000)
     /** Labs › Keyboard › Looser fast taps: a tap that comes quickly after the last key is read with a wider spread
      * ([FastTaps], #3232). Off by default. */
     var fastTaps: Boolean
@@ -308,6 +315,9 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val COMPACT_GERMAN = "compactGerman"
         const val LEARN_WORDS = "learnWords"
         const val ADAPTIVE_TOUCH = "adaptiveTouch"
+        const val NEURAL_AUTOCORRECT = "neuralAutocorrect"
+        const val NEURAL_BUDGET = "neuralBudget"
+        const val NEURAL_BUDGET_DEFAULT = 90
         const val FAST_TAPS = "fastTaps"
         const val FAST_TAPS_GAIN = "fastTapsGain"
         const val LETTER_SPACES = "letterSpaces"
