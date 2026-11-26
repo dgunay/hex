@@ -78,6 +78,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var emojiSearch: Boolean
         get() = prefs.getBoolean(EMOJI_SEARCH, false)
         set(value) { prefs.edit().putBoolean(EMOJI_SEARCH, value).apply() }
+    /** Labs › Keyboard › Emoji shortcodes: a ":name" typed offers its emoji in the strip, and a closing ":" puts in the
+     * one the name names. Off by default. */
+    var emojiShortcodes: Boolean
+        get() = prefs.getBoolean(EMOJI_SHORTCODES, false)
+        set(value) { prefs.edit().putBoolean(EMOJI_SHORTCODES, value).apply() }
     /** Labs › Keyboard › Emoji favourites: a row above the picker's grid with the emoji you pin, then the ones you use
      * most. Off by default. */
     var emojiFavourites: Boolean
@@ -401,6 +406,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val LOCAL_CURRENCY = "localCurrency"
         const val EMOJI_SUGGESTIONS = "emojiSuggestions"
         const val EMOJI_SEARCH = "emojiSearch"
+        const val EMOJI_SHORTCODES = "emojiShortcodes"
         const val EMOJI_FAVOURITES = "emojiFavourites"
         const val PINNED_EMOJI = "pinnedEmoji"
         const val KEYBOARD_TOOLS = "keyboardTools"
