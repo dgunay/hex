@@ -82,6 +82,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var emojiShortcodes: Boolean
         get() = prefs.getBoolean(EMOJI_SHORTCODES, false)
         set(value) { prefs.edit().putBoolean(EMOJI_SHORTCODES, value).apply() }
+    /** Labs › Keyboard › Typing log: keys, picks and the text around the cursor kept on this phone to diagnose
+     * spacing and punctuation. Off by default. */
+    var typingLog: Boolean
+        get() = prefs.getBoolean(TYPING_LOG, false)
+        set(value) { prefs.edit().putBoolean(TYPING_LOG, value).apply() }
     /** Labs › Keyboard › Emoji favourites: a row above the picker's grid with the emoji you pin, then the ones you use
      * most. Off by default. */
     var emojiFavourites: Boolean
@@ -373,6 +378,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val EMOJI_SUGGESTIONS = "emojiSuggestions"
         const val EMOJI_SEARCH = "emojiSearch"
         const val EMOJI_SHORTCODES = "emojiShortcodes"
+        const val TYPING_LOG = "typingLog"
         const val EMOJI_FAVOURITES = "emojiFavourites"
         const val PINNED_EMOJI = "pinnedEmoji"
         const val KEYBOARD_TOOLS = "keyboardTools"

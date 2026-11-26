@@ -307,6 +307,9 @@ internal class KeyboardEngine(
         exactField = field.exact
         keyEventEditor = field.keyEvents
         learnsTyping = field.learns
+        TypingLog.skipping = secure || !learnsTyping
+        if (TypingLog.on) TypingLog.write("== field ${attribute.packageName} input=0x${Integer.toHexString(attribute.inputType)} " +
+            "options=0x${Integer.toHexString(attribute.imeOptions)}" + if (TypingLog.skipping) " (not logged)" else "")
         resetTyping(); word = null; clearSpaces(); forgetSwipe(); toldSwipe = false; fixes.clear(); earlier = null
         adaptive = adaptiveTouch(); adaptive?.beginSession()
         fast = fastTaps()
@@ -323,6 +326,7 @@ internal class KeyboardEngine(
         selStart = newSelStart; selEnd = newSelEnd
         dictated?.let { if (!undoable(it)) offerUndo(null) }
         if (oldSelStart != newSelStart || oldSelEnd != newSelEnd) {
+            logAfter { "cursor $oldSelStart,$oldSelEnd → $newSelStart,$newSelEnd" + if (expectedCaret >= 0) " (expected $expectedCaret)" else "" }
             if (expectedCaret >= 0) {
                 if (newSelStart == expectedCaret && newSelEnd == expectedCaret) {
                     pendingCarets.clear()
@@ -761,6 +765,7 @@ internal class KeyboardEngine(
      * touch slid onto the key, so where it went down says nothing of where you aim. */
     fun letter(text: String, x: Double, y: Double, grid: KeyGrid, explicit: Boolean = false, aimed: Boolean = true) {
         if (searched(text)) return
+        logAfter { "letter $text @${x.toInt()},${y.toInt()}" + (if (explicit) " explicit" else "") + (if (!aimed) " unaimed" else "") }
         if (!target.connected) return
         val speed = keyIn()
         edited(); kept.drop()
@@ -902,6 +907,7 @@ internal class KeyboardEngine(
      * inside a word); and a word being typed with a letter after the cursor (Gmail's Smart Compose text)
      * goes in with its space before that text rather than a tap that does nothing. */
     fun pickSuggestion(text: String) {
+        logAfter { "pick ${TypingLog.q(text)}" }
         if (pickShortcode(text)) return
         val w = word ?: return
         if (pickSwiped(text) || pickEarlier(text)) return
@@ -993,6 +999,7 @@ internal class KeyboardEngine(
     /** The space bar, tapped at [point] in [grid]'s coordinates (null off the letters page). */
     fun space(point: KeyPoint? = null, grid: KeyGrid? = null) {
         if (searched(" ")) return
+        logAfter { "space" + (point?.let { " @${it.x.toInt()},${it.y.toInt()}" } ?: "") }
         if (!target.connected) return
         keyIn()
         edited()
@@ -1066,6 +1073,7 @@ internal class KeyboardEngine(
      * they type what they show. */
     fun quote(value: Char) {
         if (searched(value.toString())) return
+        logAfter { "quote $value" }
         if (!target.connected) return
         if (value == '"' && closeQuote(value)) return
         val b = before()
@@ -1090,6 +1098,7 @@ internal class KeyboardEngine(
 
     fun type(value: String) {
         if (searched(value)) return
+        logAfter { "type ${TypingLog.q(value)}" }
         if (!target.connected) return
         keyIn()
         edited()
@@ -1163,6 +1172,26 @@ internal class KeyboardEngine(
         if (!showShortcode()) showPredictions(if (w != null && ok) advanceBefore(text, 0, value) else null)
         inputDone()
     }
+    /** Labs › Keyboard › Typing log: once [event] has been handled (posted, so after everything it does at once), the
+     * text around the cursor and the space and fix state it left. Off, or in a field it skips, nothing is read. */
+    private inline fun logAfter(event: () -> String) {
+        if (TypingLog.on && !TypingLog.skipping) { val e = event(); main.post { logState(e) } }
+    private fun logState(event: String) {
+        if (secure) return
+        TypingLog.event {
+            val anchors = listOfNotNull("space".takeIf { spaceAnchor != null }, "picked".takeIf { pickedAnchor != null },
+                "fixed".takeIf { fixedAnchor != null }, "held".takeIf { heldAnchor != null }, "swipe".takeIf { swipeAnchor != null })
+            "$event | ${TypingLog.q(target.before(60))} ‸ ${TypingLog.q(target.after(20))} word=${TypingLog.q(word?.token)}" +
+                (undo?.let { " undo=${TypingLog.q(it.original)}→${TypingLog.q(it.replacement)}" } ?: "") +
+                (if (anchors.isEmpty()) "" else " anchors=" + anchors.joinToString(",")) + " sel=$selStart,$selEnd"
+    /** The Hex menu's Mark a problem: a marker in the typing log, with the text as it is now. */
+    fun markProblem() {
+        if (TypingLog.skipping) TypingLog.write("★ MARK (field not logged)") else logState("★ MARK")
+    }
+        }
+    }
+    }
+
     /** Labs › Keyboard › Emoji shortcodes, where the field is one to suggest in. */
     private fun shortcodes() = feedback.emojiShortcodes && !secure && !keyEventEditor && emoji != null
     /** The emoji the strip offers for a ":name" before the cursor, while it shows them. */
@@ -1194,6 +1223,7 @@ internal class KeyboardEngine(
     }
     fun delete() {
         emojiQuery?.let { it.delete(); return }
+        logAfter { "delete" }
         if (!target.connected) return
         endComposing()
         keyIn(); kept.drop()
@@ -1238,10 +1268,11 @@ internal class KeyboardEngine(
     }
     /** Text went in through the editor's own paste (the strip's Paste tool): the word in progress is not
      * what is before the cursor any more. */
-    fun pasted() { edited(); adaptive?.forget(); resetTyping(); clearSpaces(); showStrip(emptyList()) }
+    fun pasted() { logAfter { "paste" }; edited(); adaptive?.forget(); resetTyping(); clearSpaces(); showStrip(emptyList()) }
 
     fun enter() {
         emojiQuery?.let { it.enter(); return }
+        logAfter { "enter" }
         edited()
         endComposing()
         val b = if (keyEventEditor) "" else before()
@@ -1274,6 +1305,7 @@ internal class KeyboardEngine(
     /** A space-bar slide starts moving the cursor: the word in progress stays as typed. A field whose text
      * isn't there to read, a password or a TYPE_NULL editor, steps with arrow keys instead. */
     fun cursorSlide(): CursorSlide {
+        logAfter { "cursor slide" }
         adaptive?.forget(); resetTyping(); clearSpaces(); showStrip(emptyList())
         return CursorSlide(target, minOf(selStart, selEnd), maxOf(selStart, selEnd),
             readable = !secure && !keyEventEditor)
@@ -1283,6 +1315,7 @@ internal class KeyboardEngine(
      * cursor). */
     fun deleteSlide(): DeleteSlide? {
         if (emojiQuery != null || secure || keyEventEditor || selStart < 0 || selStart != selEnd || !target.connected) return null
+        logAfter { "delete slide" }
         adaptive?.forget(); resetTyping(); clearSpaces(); showStrip(emptyList())
         return DeleteSlide(target, selStart, target.before(2000).orEmpty())
     }
@@ -1292,6 +1325,7 @@ internal class KeyboardEngine(
      * repeats letters as before. */
     fun deleteWord(): Int {
         if (emojiQuery != null || !feedback.deleteWords || secure || keyEventEditor || selStart < 0 || selStart != selEnd || !target.connected) return -1
+        logAfter { "delete word" }
         val before = target.before(2000) ?: return -1
         val length = DeleteSlide.wordLengths(before).firstOrNull() ?: return 0
         tracker.keyboardRemoved()
@@ -1301,6 +1335,7 @@ internal class KeyboardEngine(
     /** The delete slide lifted with words selected: they go. */
     fun deleteSelection() {
         if (emojiQuery != null || !target.connected) return
+        logAfter { "delete selection" }
         tracker.keyboardRemoved()
         edited(); adaptive?.forget()
         commitToTarget(""); resetTyping(); showStrip(emptyList())
@@ -1329,7 +1364,8 @@ internal class KeyboardEngine(
      * signature while the signed text is still right before the cursor, so it is never lowercased or
      * spaced onto the signature line. */
     fun insertDictation(text: String, language: String?, signature: Boolean = false, heard: String? = null,
-                        learn: Boolean = false) {
+                        learn: Boolean = false) {        logAfter { "dictation ${TypingLog.q(text)}" }
+
         if (!target.connected) return
         endComposing()
         val before = if (secure) null else target.before(maxOf(64, continuation.reach))
@@ -1381,6 +1417,7 @@ internal class KeyboardEngine(
     /** The strip's Undo tool: the last autocorrection goes back to exactly what was typed, as Delete
      * right after it does, and what was typed shows as the literal chip. */
     fun undoAutocorrection() {
+        logAfter { "undo autocorrection" }
         if (!canUndoAutocorrection) { surface?.toolsChanged(); return }
         edited(); clearSpaces()
         val last = undo ?: return
@@ -1490,6 +1527,7 @@ internal class KeyboardEngine(
      * space unless the text before ends in one or in opening punctuation, with a capital from shift or the sentence,
      * and the strip offers the next three. The next tapped letter goes in after a space; a closing mark against it. */
     fun endSwipe(readings: List<String>) {
+        logAfter { "swipe " + readings.take(5).joinToString(",") }
         if (!swiping) return
         swiping = false
         val w = word
