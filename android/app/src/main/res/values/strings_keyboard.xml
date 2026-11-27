@@ -64,6 +64,9 @@
     <string name="emoji_search_none">No emoji</string>
     <string name="emoji_search_close">Close search</string>
     <string name="keyboard_menu_mark_problem">Mark a problem</string>
+    <string name="keyboard_note_hint">What went wrong? (optional)</string>
+    <string name="keyboard_note_done">Keep the note</string>
+    <string name="keyboard_note_discard">Drop the note</string>
     <string name="keyboard_tool_paste">Paste</string>
     <string name="keyboard_tool_settings">Keyboard settings</string>
     <string name="keyboard_tool_undo">Undo autocorrection</string>

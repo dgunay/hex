@@ -46,6 +46,9 @@
     <string name="emoji_search_none">没有表情符号</string>
     <string name="emoji_search_close">关闭搜索</string>
     <string name="keyboard_menu_mark_problem">标记问题</string>
+    <string name="keyboard_note_hint">哪里出错了？（可选）</string>
+    <string name="keyboard_note_done">保存说明</string>
+    <string name="keyboard_note_discard">放弃说明</string>
     <string name="keyboard_tool_paste">粘贴</string>
     <string name="keyboard_tool_settings">键盘设置</string>
     <string name="keyboard_tool_undo">撤销自动更正</string>

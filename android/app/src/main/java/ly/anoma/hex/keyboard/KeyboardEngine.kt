@@ -1106,6 +1106,7 @@ internal class KeyboardEngine(
      * text around the cursor and the space and fix state it left. Off, or in a field it skips, nothing is read. */
     private inline fun logAfter(event: () -> String) {
         if (TypingLog.on && !TypingLog.skipping) { val e = event(); main.post { logState(e) } }
+    }
     private fun logState(event: String) {
         if (secure) return
         TypingLog.event {
@@ -1114,13 +1115,18 @@ internal class KeyboardEngine(
             "$event | ${TypingLog.q(target.before(60))} ‸ ${TypingLog.q(target.after(20))} word=${TypingLog.q(word?.token)}" +
                 (undo?.let { " undo=${TypingLog.q(it.original)}→${TypingLog.q(it.replacement)}" } ?: "") +
                 (if (anchors.isEmpty()) "" else " anchors=" + anchors.joinToString(",")) + " sel=$selStart,$selEnd"
-    /** The Hex menu's Mark a problem: a marker in the typing log, with the text as it is now. */
-    fun markProblem() {
-        if (TypingLog.skipping) TypingLog.write("★ MARK (field not logged)") else logState("★ MARK")
-    }
         }
     }
+    /** The Hex menu's Mark a problem: a marker in the typing log, with the text as it is now. */
+    fun markProblem() {
+        if (TypingLog.skipping) { TypingLog.write("★ MARK (field not logged)"); return }
+        logState("★ MARK")
+        afterMark()
     }
+    /** After a mark: the IME opens Mark a problem's note ([NoteRow]). */
+    var afterMark: () -> Unit = {}
+    /** The selection as the engine last heard of it, for the IME to come back to after the note. */
+    val selection get() = selStart to selEnd
 
     /** Labs › Keyboard › Emoji shortcodes, where the field is one to suggest in. */
     private fun shortcodes() = feedback.emojiShortcodes && !secure && !keyEventEditor && emoji != null
