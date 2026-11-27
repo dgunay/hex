@@ -190,6 +190,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var neuralAutocorrect: Boolean
         get() = prefs.getBoolean(NEURAL_AUTOCORRECT, false)
         set(value) { prefs.edit().putBoolean(NEURAL_AUTOCORRECT, value).apply() }
+    /** Labs › Keyboard › Neural autocorrect › Model: a model copied onto the phone ([NeuralModels]) to use instead of the
+     * downloaded one; empty for the downloaded one. */
+    var neuralModel: String
+        get() = prefs.getString(NEURAL_MODEL, "").orEmpty()
+        set(value) { prefs.edit().putString(NEURAL_MODEL, value).apply() }
     /** How long space waits for Neural autocorrect's model before the word pairs decide, in ms. Not in Settings. */
     val neuralBudget: Int get() = prefs.getInt(NEURAL_BUDGET, NEURAL_BUDGET_DEFAULT).coerceIn(5, 5000)
     /** Labs › Keyboard › Looser fast taps: a tap that comes quickly after the last key is read with a wider spread
@@ -339,6 +344,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val ADAPTIVE_TOUCH = "adaptiveTouch"
         const val NEURAL_AUTOCORRECT = "neuralAutocorrect"
         const val NEURAL_BUDGET = "neuralBudget"
+        const val NEURAL_MODEL = "neuralModel"
         const val NEURAL_BUDGET_DEFAULT = 90
         const val FAST_TAPS = "fastTaps"
         const val FAST_TAPS_GAIN = "fastTapsGain"
