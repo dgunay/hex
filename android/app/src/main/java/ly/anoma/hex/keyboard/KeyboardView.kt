@@ -23,6 +23,8 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
      * on this screen). */
     private val size = KeySize.of(resources, ime.feedback.heightShare)
     private val strip = StripView(context, ime, this, compact)
+    // Typing log › Mark a problem's note, above the strip while it's open.
+    private val noteRow = NoteRow(context, discard = { ime.endNote(keep = false) }, keep = { ime.endNote(keep = true) })
     private val keys = KeyPlaneView(context, ime, this, feedback, size)
     private val menu: SpeechMenu
     private var phase = SpeechPhase.Idle
@@ -47,6 +49,7 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
             insets
         }
         setBackgroundColor(context.getColor(R.color.keyboard))
+        addView(noteRow, LayoutParams(LayoutParams.MATCH_PARENT, noteRow.rowHeight))
         addView(strip, LayoutParams(LayoutParams.MATCH_PARENT, strip.stripHeight))
         addView(keys, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         if (compact) keys.visibility = GONE
@@ -71,6 +74,9 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         strip.suggestions(slots, more, keepScroll)
     override fun undoDictation(shown: Boolean) = strip.undo(shown)
     override fun toolsChanged() = strip.update()
+    /** Mark a problem's note: shown while open (null hides it), redrawn as it changes. */
+    fun note(note: NoteText?) = noteRow.show(note)
+    fun noteChanged() = noteRow.changed()
     override fun keyGrid() = keys.letterGrid()
     fun notice(notice: StripNotice?) = strip.notice(notice)
     /** The strip's notice showing now, if any. */
