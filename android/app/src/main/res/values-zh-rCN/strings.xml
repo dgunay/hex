@@ -289,6 +289,8 @@
     <string name="voice_bar_from_menu">从 Hex 菜单切换到语音栏</string>
     <string name="voice_bar_from_menu_detail">在 Hex 菜单中加入“仅语音”，在同一个输入框里把按键收起为一个小听写栏</string>
     <string name="hex_key_left">Hex 键放在左侧</string>
+    <string name="private_field_icon">显示 Hex 未在学习</string>
+    <string name="private_field_icon_detail">在要求不学习输入内容的字段（例如浏览器的无痕标签页）中，于 Hex 菜单旁显示无痕标记</string>
     <string name="hex_key_left_detail">把按住说话的 Hex 键移到建议栏的左端</string>
     <string name="volume_in_menu">Hex 菜单中的音量</string>
     <string name="volume_in_menu_detail">在 Hex 菜单中添加“音量”，用于打开手机的音量控制</string>

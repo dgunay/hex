@@ -71,6 +71,11 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
     private val dividers = List(2) { View(context) }
     private var offered = arrayOfNulls<String>(3)
     private val menuKey = TextView(context)
+    // Labs › Keyboard › Show when Hex isn't learning: beside the menu key in a field that asks not to be learned from.
+    private val privateMark = icon(R.drawable.ic_incognito).apply {
+        alpha = 0.75f; contentDescription = context.getString(R.string.keyboard_private_field)
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
     // The tools in the hint's place while the strip has nothing else to show (Labs › Keyboard ›
     // Keyboard tools): emoji, paste, Hex's Keyboard settings and undo of the last autocorrection.
     private val toolsRow = LinearLayout(context)
@@ -257,6 +262,8 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
             setOnClickListener { host.flushRollover(); if (choosing) host.closeMenu() else host.openMenu() }
             setPadding(dp(8), 0, dp(8), 0); isFocusable = true; minimumWidth = dp(40)
         }
+        privateMark.visibility = GONE
+        idleRow.addView(privateMark, LinearLayout.LayoutParams(dp(18), dp(18)).apply { gravity = Gravity.CENTER_VERTICAL; marginStart = dp(4) })
         idleRow.addView(menuKey, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, -1))
         addView(idleRow, LayoutParams(-1, -1))
 
@@ -525,6 +532,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         toolClipboard.visibility = if (StripTool.Clipboard in tools) VISIBLE else GONE
         toolUndo.visibility = if (StripTool.Undo in tools) VISIBLE else GONE
         statusText.visibility = if (idle && !show && !chips && (!undo || spoken) && !noted && tools.isEmpty() && fresh == null) VISIBLE else GONE
+        privateMark.visibility = if (idle && !choosing && ime.feedback.privateFieldIcon && !ime.engine.learnsTyping) VISIBLE else GONE
         menuKey.text = context.getString(when {
             choosing -> R.string.keyboard_menu_done
             show || shared || chips -> R.string.keyboard_menu_more

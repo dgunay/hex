@@ -239,6 +239,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var hexKeyLeft: Boolean
         get() = prefs.getBoolean(HEX_KEY_LEFT, false)
         set(value) { prefs.edit().putBoolean(HEX_KEY_LEFT, value).apply() }
+    /** Labs › Keyboard › Show when Hex isn't learning: a small incognito mark beside the Hex menu key in a field that asks
+     * not to be learned from (IME_FLAG_NO_PERSONALIZED_LEARNING, as browsers' private tabs set). Off by default. */
+    var privateFieldIcon: Boolean
+        get() = prefs.getBoolean(PRIVATE_FIELD_ICON, false)
+        set(value) { prefs.edit().putBoolean(PRIVATE_FIELD_ICON, value).apply() }
     /** Labs › Keyboard › Volume in the Hex menu: a Volume row that opens Android's own volume panel (#2868).
      * Off by default. */
     var volumeInMenu: Boolean
@@ -363,6 +368,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val HEIGHT = "keyboardHeight"
         const val HOLD_DELAY = "holdDelay"
         const val HEX_KEY_LEFT = "hexKeyLeft"
+        const val PRIVATE_FIELD_ICON = "privateFieldIcon"
         const val VOLUME_IN_MENU = "volumeInMenu"
         const val KEY_CLICK_VOLUME = "keyClickVolume"
         const val KEY_CLICK_PERCENT = "keyClickPercent"
