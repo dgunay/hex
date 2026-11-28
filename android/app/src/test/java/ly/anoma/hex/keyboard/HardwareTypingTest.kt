@@ -126,7 +126,7 @@ class HardwareTypingTest {
     private class RecordingSurface : KeyboardSurface {
         var lastShown: List<Suggestion?> = emptyList()
         override fun showPage(page: KeyboardPage) {}
-        override fun shown(slots: List<Suggestion?>) { lastShown = slots }
+        override fun shown(slots: List<Suggestion?>, more: List<Suggestion>, keepScroll: Boolean) { lastShown = slots }
         override fun undoDictation(shown: Boolean) {}
     }
 
