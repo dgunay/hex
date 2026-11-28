@@ -356,6 +356,8 @@
     <string name="hardware_shortcut_hold">Hold the shortcut to talk</string>
     <string name="hardware_shortcut_hold_detail">Hold the shortcut while you speak and let go to put the text in. A quick press still starts hands-free dictation</string>
     <string name="hex_key_left">Hex key on the left</string>
+    <string name="private_field_icon">Show when Hex isn\'t learning</string>
+    <string name="private_field_icon_detail">Shows an incognito mark beside the Hex menu in fields that ask not to be learned from, such as a browser\'s private tab</string>
     <string name="hex_key_left_detail">Moves the Hex key you hold to talk to the left end of the suggestion strip</string>
     <string name="volume_in_menu">Volume in the Hex menu</string>
     <string name="volume_in_menu_detail">Adds Volume to the Hex menu, which opens the phone’s volume controls</string>

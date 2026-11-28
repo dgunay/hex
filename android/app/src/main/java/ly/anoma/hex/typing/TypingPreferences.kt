@@ -275,6 +275,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var hexKeyLeft: Boolean
         get() = prefs.getBoolean(HEX_KEY_LEFT, false)
         set(value) { prefs.edit().putBoolean(HEX_KEY_LEFT, value).apply() }
+    /** Labs › Keyboard › Show when Hex isn't learning: a small incognito mark beside the Hex menu key in a field that asks
+     * not to be learned from (IME_FLAG_NO_PERSONALIZED_LEARNING, as browsers' private tabs set). Off by default. */
+    var privateFieldIcon: Boolean
+        get() = prefs.getBoolean(PRIVATE_FIELD_ICON, false)
+        set(value) { prefs.edit().putBoolean(PRIVATE_FIELD_ICON, value).apply() }
     /** Labs › Keyboard › Hold space: what a still hold of the space bar does ([HoldSpace]). Its slide to move the
      * cursor, and a press that types its space, are unchanged. Change language until another is chosen, which is the
      * lab off; the older Hold space to move the cursor switch (on: Move the cursor) stands while none was. */
@@ -472,6 +477,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val HOLD_DELAY = "holdDelay"
         const val HOLD_DELAY_CUSTOM = "holdDelayCustom"
         const val HEX_KEY_LEFT = "hexKeyLeft"
+        const val PRIVATE_FIELD_ICON = "privateFieldIcon"
         const val HOLD_SPACE = "holdSpace"
         const val VOLUME_IN_MENU = "volumeInMenu"
         const val RECENT_LANGUAGES_FIRST = "recentLanguagesFirst"

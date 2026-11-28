@@ -45,6 +45,17 @@ Each setting's commits still use the names it had when it was added. Commit hash
   keeps the scroll.
 - **Commit:** Android Keyboard: More suggestions (Labs).
 
+### Show when Hex isn't learning (Labs)
+
+- **Switch:** Labs › Keyboard › Show when Hex isn't learning (off).
+- **What:** in a field that asks not to be learned from, such as Chrome's incognito tabs, a small incognito mark
+  (a hat and glasses) shows beside the Hex menu key. Hex already learns nothing there (upstream honours the flag);
+  this shows it.
+- **How:** `StripView` shows `ic_incognito` while `KeyboardEngine.learnsTyping` is false, which is Android's
+  `IME_FLAG_NO_PERSONALIZED_LEARNING` on the field. It hides while the Hex menu, dictation or emoji search has the
+  strip. TalkBack reads it as "Not learning from this field".
+- **Commit:** Android Keyboard: Show when Hex isn't learning (Labs).
+
 
 ### Shift changes a word's case (Labs)
 
