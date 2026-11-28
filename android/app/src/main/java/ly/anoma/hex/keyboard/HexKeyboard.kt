@@ -201,6 +201,7 @@ class HexKeyboard : InputMethodService() {
         if (key == TypingPreferences.NEURAL_AUTOCORRECT || key == TypingPreferences.NEURAL_BUDGET ||
             key == TypingPreferences.NEURAL_MODEL) neuralChanged()
         if (key == TypingPreferences.HEX_KEY_LEFT) view?.hexKeySideChanged()
+        if (key == TypingPreferences.PRIVATE_FIELD_ICON) view?.toolsChanged()
         if (key == TypingPreferences.USE_IMPORTED_WORDS || key == TypingPreferences.IMPORTED_WORDS) engine.personalWordsChanged()
         if (key == TypingPreferences.CLIPBOARD_HISTORY) clipKeeper.sync()
         if (key == TypingPreferences.TYPING_LOG) typingLogChanged()
