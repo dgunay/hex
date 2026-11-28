@@ -62,6 +62,10 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
     // Pinned suggestions may not scroll (Android's inline contract), so they sit at the area's edge.
     private val inlinePinned = LinearLayout(context)
     private val slotViews = List(3) { FrameLayout(context) }
+    // The three slots fill the strip's width; more words follow them past its right edge, a scroll away.
+    private val slotScroll = HorizontalScrollView(context)
+    private val slotContent = LinearLayout(context)
+    private val moreRow = LinearLayout(context)
     private val words = List(3) { Word(context) }
     private val measurePaint = TextPaint()
     private val dividers = List(2) { View(context) }
@@ -175,7 +179,21 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
             }
             slotRow.addView(slotViews[i], LinearLayout.LayoutParams(0, -1, 1f))
         }
-        idleRow.addView(slotRow, LinearLayout.LayoutParams(0, -1, 1f))
+        slotScroll.isHorizontalScrollBarEnabled = false
+        slotScroll.overScrollMode = OVER_SCROLL_NEVER
+        slotContent.orientation = LinearLayout.HORIZONTAL
+        slotContent.addView(slotRow, LinearLayout.LayoutParams(0, -1))
+        moreRow.orientation = LinearLayout.HORIZONTAL
+        moreRow.gravity = Gravity.CENTER_VERTICAL
+        slotContent.addView(moreRow, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, -1))
+        slotScroll.addView(slotContent, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, -1))
+        // The slots are exactly the strip's width, as they were without the scroll.
+        slotScroll.addOnLayoutChangeListener { v, l, _, r, _, ol, _, or, _ ->
+            if (r - l != or - ol || slotRow.layoutParams.width != r - l) v.post {
+                slotRow.layoutParams = (slotRow.layoutParams as LinearLayout.LayoutParams).apply { width = v.width }
+            }
+        }
+        idleRow.addView(slotScroll, LinearLayout.LayoutParams(0, -1, 1f))
         inlineArea.orientation = LinearLayout.HORIZONTAL
         inlineArea.gravity = Gravity.CENTER_VERTICAL
         inlineChips.gravity = Gravity.CENTER_VERTICAL
@@ -330,11 +348,14 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
      * them, typed in quotes on the left then the fix (in a chip) or the likeliest word in the middle;
      * otherwise the likeliest word in the middle and the next on the left, as Gboard and iPhone place
      * them. The emoji always keeps the last slot (Labs › Keyboard › Emoji suggestions). */
-    fun suggestions(slots: List<Suggestion?>) {
+    fun suggestions(slots: List<Suggestion?>, more: List<Suggestion> = emptyList(), keepScroll: Boolean = false) {
         // Typing or swiping started: the suggestions (a swipe's word so far) matter more than the notice, which comes
         // back in the next field.
         if (slots.any { it?.kind == Suggestion.Kind.Typed } || ime.engine.swiping) notice = null
         val shown = List(Suggestion.SLOTS) { slots.getOrNull(it) }
+        // Labs › Keyboard › More suggestions: the words past the slots; a new word's strip starts scrolled back.
+        if (!keepScroll) slotScroll.scrollTo(0, 0)
+        showMore(more)
         val next = Array(Suggestion.SLOTS) { shown[it]?.text }
         // New suggestions (a letter typed, a word picked, another field) bring them back from the tools key's swap.
         if (!next.contentEquals(offered)) toolsPinned = false
@@ -364,6 +385,24 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         dividers[1].visibility = if (chip == 1 || chip == 2 || !filled[1] || !filled[2]) INVISIBLE else VISIBLE
         weigh()
         update()
+    }
+    /** The words past the three slots, each as wide as its word, with a rule before each. */
+    private fun showMore(more: List<Suggestion>) {
+        moreRow.removeAllViews()
+        for (s in more) {
+            moreRow.addView(View(context).apply { setBackgroundColor(color(R.color.rule)) },
+                LinearLayout.LayoutParams(maxOf(1, dp(1) / 2 + 1), dp(20)))
+            moreRow.addView(TextView(context).apply {
+                text = s.text
+                useInter(450); gravity = Gravity.CENTER; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_DIP, StripText.SIZE)
+                maxLines = 1; includeFontPadding = false; minWidth = dp(56)
+                setPadding(dp(12), 0, dp(12), 0)
+                isFocusable = true
+                contentDescription = context.getString(R.string.keyboard_suggest, s.text)
+                setOnClickListener { ime.engine.pickSuggestion(s.text) }
+                setOnLongClickListener { if (ime.engine.ownsWord(s.text)) { ime.offerForget(s.text); true } else false }
+            }, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, -1))
+        }
     }
     /** Each slot's share of the row follows its word's width, so a short word leaves the room a long
      * one needs; a word still wider than its share shrinks ([Word]) before it is ellipsized. A slot
@@ -471,7 +510,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         toolsKey.visibility = if (swap) VISIBLE else GONE
         toolsKey.isActivated = pinned
         toolsKey.contentDescription = context.getString(if (pinned) R.string.keyboard_tools_hide else R.string.keyboard_tools_show)
-        slotRow.visibility = if (show) VISIBLE else GONE
+        slotScroll.visibility = if (show) VISIBLE else GONE
         toolsRow.visibility = if (tools.isNotEmpty()) VISIBLE else GONE
         toolEmoji.visibility = if (StripTool.Emoji in tools) VISIBLE else GONE
         toolPaste.visibility = if (StripTool.Paste in tools) VISIBLE else GONE

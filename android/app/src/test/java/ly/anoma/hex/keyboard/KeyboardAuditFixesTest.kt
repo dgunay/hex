@@ -140,7 +140,7 @@ class KeyboardAuditFixesTest {
         var lastPage: KeyboardPage? = null
         var lastShown: List<Suggestion?> = emptyList()
         override fun showPage(page: KeyboardPage) { lastPage = page }
-        override fun shown(slots: List<Suggestion?>) { lastShown = slots }
+        override fun shown(slots: List<Suggestion?>, more: List<Suggestion>, keepScroll: Boolean) { lastShown = slots }
         override fun undoDictation(shown: Boolean) {}
     }
 
