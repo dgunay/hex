@@ -313,6 +313,8 @@
     <string name="hardware_keyboard">实体键盘</string>
     <string name="hardware_keyboard_detail">连接蓝牙或 USB 键盘时，保留带麦克风和建议的条，而不是隐藏键盘，并修正你在键盘上输入的内容。Ctrl+Space 开始听写</string>
     <string name="hex_key_left">Hex 键放在左侧</string>
+    <string name="private_field_icon">显示 Hex 未在学习</string>
+    <string name="private_field_icon_detail">在要求不学习输入内容的字段（例如浏览器的无痕标签页）中，于 Hex 菜单旁显示无痕标记</string>
     <string name="hex_key_left_detail">把按住说话的 Hex 键移到建议栏的左端</string>
     <string name="volume_in_menu">Hex 菜单中的音量</string>
     <string name="volume_in_menu_detail">在 Hex 菜单中添加“音量”，用于打开手机的音量控制</string>

@@ -255,6 +255,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val voiceBarFromMenu = remember(revision) { typing.voiceBarFromMenu }
     val voiceBarFirst = remember(revision) { typing.voiceBarFirst }
     val hexKeyLeft = remember(revision) { typing.hexKeyLeft }
+    val privateFieldIcon = remember(revision) { typing.privateFieldIcon }
     val volumeInMenu = remember(revision) { typing.volumeInMenu }
     val recentLanguagesFirst = remember(revision) { typing.recentLanguagesFirst }
     // Labs › Dictate from Quick Settings is the tile service's enabled state, not a preference.
@@ -863,6 +864,10 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 // Labs › Keyboard › Hex key on the left: off, the Hex key stays at the strip's right end.
                                 Toggle(stringResource(R.string.hex_key_left), stringResource(R.string.hex_key_left_detail),
                                     hexKeyLeft) { typing.hexKeyLeft = it }
+                                Rule()
+                                // Labs › Keyboard › Show when Hex isn't learning: off, the strip shows no mark in a private field.
+                                Toggle(stringResource(R.string.private_field_icon), stringResource(R.string.private_field_icon_detail),
+                                    privateFieldIcon) { typing.privateFieldIcon = it }
                                 Rule()
                                 // Labs › Keyboard › Volume in the Hex menu: off, the Hex menu has no Volume row.
                                 Toggle(stringResource(R.string.volume_in_menu), stringResource(R.string.volume_in_menu_detail),

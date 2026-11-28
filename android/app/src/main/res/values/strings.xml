@@ -344,6 +344,8 @@
     <string name="hardware_keyboard">Hardware keyboard</string>
     <string name="hardware_keyboard_detail">With a Bluetooth or USB keyboard connected, keeps a strip with the mic and suggestions instead of hiding the keyboard, and corrects what you type on it. Ctrl+Space dictates</string>
     <string name="hex_key_left">Hex key on the left</string>
+    <string name="private_field_icon">Show when Hex isn\'t learning</string>
+    <string name="private_field_icon_detail">Shows an incognito mark beside the Hex menu in fields that ask not to be learned from, such as a browser\'s private tab</string>
     <string name="hex_key_left_detail">Moves the Hex key you hold to talk to the left end of the suggestion strip</string>
     <string name="volume_in_menu">Volume in the Hex menu</string>
     <string name="volume_in_menu_detail">Adds Volume to the Hex menu, which opens the phone’s volume controls</string>
