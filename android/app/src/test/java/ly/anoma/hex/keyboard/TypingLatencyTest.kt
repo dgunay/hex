@@ -101,7 +101,7 @@ class TypingLatencyTest {
 
     private class Surface : KeyboardSurface {
         override fun showPage(page: KeyboardPage) {}
-        override fun shown(slots: List<Suggestion?>) {}
+        override fun shown(slots: List<Suggestion?>, more: List<Suggestion>, keepScroll: Boolean) {}
         override fun undoDictation(shown: Boolean) {}
     }
 

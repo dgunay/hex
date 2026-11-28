@@ -110,7 +110,7 @@ class KoreanLayoutTest {
         ).also {
             it.surface = object : KeyboardSurface {
                 override fun showPage(page: KeyboardPage) {}
-                override fun shown(slots: List<ly.anoma.hex.typing.Suggestion?>) {}
+                override fun shown(slots: List<ly.anoma.hex.typing.Suggestion?>, more: List<ly.anoma.hex.typing.Suggestion>, keepScroll: Boolean) {}
                 override fun undoDictation(shown: Boolean) {}
             }
             it.startInput(EditorInfo().apply {

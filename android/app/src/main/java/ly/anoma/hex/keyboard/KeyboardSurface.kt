@@ -8,9 +8,11 @@ internal interface KeyboardSurface {
     fun showPage(page: KeyboardPage)
     /** The strip, in the typing model's order: what was typed first when it shows, then the fix or the
      * likeliest word, then the rest. Next words after a space are [Suggestion.Kind.Next]. */
-    fun suggestions(slots: List<Suggestion>) = shown(Suggestion.place(slots))
+    fun suggestions(slots: List<Suggestion>) = Suggestion.place(slots).let { shown(it, Suggestion.more(slots, it)) }
     /** The strip's slots as shown, left to right ([Suggestion.SLOTS], null for an empty one). */
-    fun shown(slots: List<Suggestion?>)
+    /** [more]: the words past the slots (Labs › Keyboard › More suggestions), a scroll away; [keepScroll] leaves the
+     * strip scrolled where it was, the same word's next strip. */
+    fun shown(slots: List<Suggestion?>, more: List<Suggestion> = emptyList(), keepScroll: Boolean = false)
     /** Offer Undo dictation, or stop offering it. */
     fun undoDictation(shown: Boolean)
     /** The strip's tools changed (Labs › Keyboard › Keyboard tools): Undo follows the last autocorrection. */
