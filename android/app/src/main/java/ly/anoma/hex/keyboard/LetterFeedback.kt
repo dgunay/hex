@@ -224,6 +224,9 @@ internal class LetterFeedback(private val host: ViewGroup, private val paints: K
         val periodHolds = listOf(listOf("(", ")", "#", "!", ",", "?"), listOf("-", ":", "@", "'", "/", ";"),
             listOf("·", "_", "&", "%", "\"", "+"))
         const val PERIOD_DEFAULT = 4
+        /** Labs › Keyboard › Pinyin's held 。: Gboard's rows in Chinese's full-width marks, and the half-width . , ? ! */
+        val pinyinPeriodHolds = listOf(listOf("（", "）", "、", "！", "，", "？"), listOf("—", "：", "《", "》", "…", "；"),
+            listOf("·", "“", "”", ".", ",", "?"))
 
         /** SwiftKey layout's held period: one row, the period under the finger. A sideways flick picks at once. */
         val swiftKeyPeriodHolds = listOf(listOf("!", ",", ".", "?"))

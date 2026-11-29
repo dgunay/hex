@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.view.children
 import androidx.core.view.doOnPreDraw
@@ -24,6 +25,10 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard) : Li
     // Typing log › Mark a problem's note, above the strip while it's open.
     private val noteRow = NoteRow(context, discard = { ime.endNote(keep = false) }, keep = { ime.endNote(keep = true) })
     private val keys = KeyPlaneView(context, ime, this, feedback, size)
+    // Labs › Keyboard › Pinyin: its line over the strip while pinyin is typed, and ▾'s candidates in the keys' place.
+    private val pinyinBar = PinyinBar(context, strip.stripHeight, ::pickPinyin) { expandPinyin(pinyinGrid.visibility != VISIBLE) }
+    private val pinyinGrid = PinyinGrid(context, ::pickPinyin)
+    private var pinyinShown: PinyinShown? = null
     private val menu: SpeechMenu
     private var phase = SpeechPhase.Idle
     /** Where the key held for More characters was, so TalkBack's focus can go back to it. */
@@ -48,8 +53,14 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard) : Li
         }
         setBackgroundColor(context.getColor(R.color.keyboard))
         addView(noteRow, LayoutParams(LayoutParams.MATCH_PARENT, noteRow.rowHeight))
-        addView(strip, LayoutParams(LayoutParams.MATCH_PARENT, strip.stripHeight))
+        addView(FrameLayout(context).apply {
+            addView(strip, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, strip.stripHeight))
+            pinyinBar.visibility = GONE
+            addView(pinyinBar, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, strip.stripHeight))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(keys, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        pinyinGrid.visibility = GONE
+        addView(pinyinGrid, LayoutParams(LayoutParams.MATCH_PARENT, keys.menuHeight))
         menu = SpeechMenu(context, ime, strip::title, ::closeMenu).apply { visibility = GONE }
         addView(menu, LayoutParams(-1, keys.menuHeight))
         status(SpeechPhase.Idle, context.getString(R.string.keyboard_hint_hold))
@@ -69,6 +80,26 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard) : Li
     override fun shown(slots: List<Suggestion?>, more: List<Suggestion>, keepScroll: Boolean) =
         strip.suggestions(slots, more, keepScroll)
     override fun undoDictation(shown: Boolean) = strip.undo(shown)
+    override fun pinyin(shown: PinyinShown?) {
+        pinyinShown = shown
+        if (shown == null) { pinyinBar.visibility = GONE; expandPinyin(false); return }
+        pinyinBar.show(shown); pinyinBar.visibility = VISIBLE
+        if (pinyinGrid.visibility == VISIBLE) { if (shown.spelled.isEmpty()) expandPinyin(false) else pinyinGrid.show(shown.candidates) }
+    }
+    private fun pickPinyin(index: Int) {
+        tap(context, ime.feedback.haptics, Tap.Press)
+        expandPinyin(false); ime.engine.pickPinyin(index)
+    }
+    /** ▾: every candidate in the keys' place; ▴, a pick or the letters going brings the keys back. */
+    private fun expandPinyin(open: Boolean) {
+        val shown = pinyinShown
+        val opening = open && shown != null && shown.spelled.isNotEmpty() && menu.visibility != VISIBLE
+        pinyinBar.expanded = opening
+        if (opening) {
+            pinyinGrid.layoutParams = pinyinGrid.layoutParams.apply { height = keys.menuHeight }
+            pinyinGrid.show(shown!!.candidates); keys.visibility = GONE; pinyinGrid.visibility = VISIBLE
+        } else if (pinyinGrid.visibility == VISIBLE) { pinyinGrid.visibility = GONE; keys.visibility = VISIBLE }
+    }
     override fun toolsChanged() = strip.update()
     /** Mark a problem's note: shown while open (null hides it), redrawn as it changes. */
     fun note(note: NoteText?) = noteRow.show(note)
@@ -103,6 +134,7 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard) : Li
     }
     fun openMenu() {
         if (strip.recording) return
+        expandPinyin(false)
         closeEmoji()
         resizeMenu()
         keys.visibility = GONE; menu.visibility = VISIBLE

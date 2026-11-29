@@ -65,6 +65,11 @@ internal class SpeechMenu(context: Context, private val ime: HexKeyboard,
                 if (ime.feedback.clipboardHistory && !ime.engine.secure)
                     row(s(R.string.keyboard_menu_clipboard), s(R.string.keyboard_menu_arrow)) { clipboardPage(direct = false) }
                 if (TypingLog.on) row(s(R.string.keyboard_menu_mark_problem), "") { ime.engine.markProblem(); close() }
+                // Labs › Keyboard › Pinyin: the keys between English and pinyin, as a flick of the space bar does.
+                if (ime.feedback.pinyin) row(s(R.string.keyboard_menu_keyboard),
+                    s(if (ime.feedback.pinyinOn) R.string.keyboard_pinyin_space else R.string.keyboard_menu_english)) {
+                    close(); ime.engine.togglePinyin()
+                }
                 row(s(R.string.keyboard_menu_style), more(s(prefs.style.label))) { show(Page.Style) }
                 row(s(R.string.keyboard_menu_language), more(prefs.language?.label ?: automatic())) { show(Page.Language) }
                 if (prefs.translation && prefs.translatable)

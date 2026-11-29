@@ -53,6 +53,8 @@ internal data class KeyboardPage(
     val swiftKey: Boolean = false,
     /** Labs › Keyboard › Compact German layout: German's letters without the ü, ö and ä keys, held on u, o and a. */
     val compactGerman: Boolean = false,
+    /** Labs › Keyboard › Pinyin while it types: the letters' comma and period are Chinese's full-width ， and 。. */
+    val pinyin: Boolean = false,
 ) {
     /** Which letters the keys draw and hold: [KeyboardLetters.COMPACT_GERMAN] for German with Compact German layout
      * on, else the layout's own code. */
@@ -74,14 +76,18 @@ internal data class KeyboardPage(
     /** What the bottom row's comma key types: the field's own mark on the letters (Gboard's @ in an email
      * field and / in a URL), a comma on ?123, and =<'s <, which that page's seven-key row leaves out. */
     val commaText: String get() = when {
-        !symbols -> kind.mark
+        !symbols -> if (pinyin && kind == FieldKind.Text) "，" else kind.mark
         swiftKey -> ","
         more -> "<"
         else -> ","
     }
 
     /** What the bottom row's period key types: . on the letters and ?123, and =<'s >. */
-    val periodText: String get() = if (symbols && more && !swiftKey) ">" else "."
+    val periodText: String get() = when {
+        pinyin && !symbols -> "。"
+        symbols && more && !swiftKey -> ">"
+        else -> "."
+    }
 
     /** The ten digits above the letter rows while the number row shows; ?123 and the pads keep their own. */
     val digits: String? get() = if (numberRow && !symbols && pad == null) KeyboardLetters.DIGITS else null
@@ -124,6 +130,8 @@ internal object KeyboardMetrics {
     /** A slide on space moves the cursor one character after this much travel, then one more each step
      * (Gboard: about 45 px and 33 px on a 2.625 density Pixel 8). */
     const val CURSOR_START = 17f
+    /** Labs › Keyboard › Pinyin: a space-bar flick this long switches English and pinyin ([SpaceGesture.flicked]). */
+    const val SPACE_FLICK = 30f
     const val CURSOR_STEP = 12.6f
     /** A slide left from delete selects a word after this much travel, one more each step; a press
      * that went further than the cancel distance deletes nothing on its own (Gboard: about 140 px,
