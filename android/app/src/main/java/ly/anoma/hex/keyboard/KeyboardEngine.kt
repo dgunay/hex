@@ -517,7 +517,11 @@ internal class KeyboardEngine(
             val more = if (feedback.moreSuggestions) MORE_WORDS else 0
             fun quick() = showWord(token, Suggestion.withEmoji(w.strip(autocorrect = false, more = more).map(::shown), emojiFor(w)),
                 if (pause) typed else null, early = pause)
-            quick()
+            // With the model ranking, the word pairs' order never shows first: [holdForModel] keeps the strip as it is
+            // until the model answers. (Shown here too, it was also what holdForModel kept, so every letter changed
+            // the strip twice: the word pairs' words, then the model's.)
+            val ranks = w.modelRanks()
+            if (!ranks) quick()
             // A stand-in's strip already is the finished one: nothing there changes after the pause.
             // A field that asked for no suggestions of its own gets no fix: space leaves its words alone.
             // With Keyboard › Autocorrect off the near words still come, as plain words space never puts in.
@@ -526,7 +530,7 @@ internal class KeyboardEngine(
                 if (it.kind == Suggestion.Kind.Fix && feedback.blocked(w.decoder.model.language, token, it.text))
                     Suggestion(it.text, Suggestion.Kind.Word) else it
             }.map(::shown), emojiFor(w)), typed)
-            if (w.modelRanks()) { holdForModel(w, token, typed, pause, ::quick, ::full); return }
+            if (ranks) { holdForModel(w, token, typed, pause, ::quick, ::full); return }
             // Labs › Keyboard › Neural autocorrect: the completions, ranked by the model once it has read them, take
             // their places in whichever strip is showing by then.
             w.rankCompletions({ main.post(it) }) {
