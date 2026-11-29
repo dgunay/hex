@@ -240,6 +240,10 @@ internal class KeyboardEngine(
     // A space typed after an unchanged word keeps it. Off, it is never set, so nothing changes.
     private var fixedAnchor: String? = null
     private var heldAnchor: String? = null
+    /** An apostrophe just took a picked word's space ("NYC" picked, then ' gives "NYC'"): the text before the cursor
+     * then, and the opening quote to put back with the space if the next letter starts no contraction or possessive. */
+    private var apostropheAnchor: String? = null
+    private var apostropheOpening = '\''
     var secure = true
         private set
     // Undo dictation, as iPhone Hex's: the dictation just inserted and the text after it then, offered
@@ -535,7 +539,8 @@ internal class KeyboardEngine(
         symbols = !symbols; more = false; shift.forgetTap(); showPlane()
         val w = word
         if (w != null && w.token.isNotEmpty() && wordBeforeCursorMatches(w)) { showSuggestions(w); return }
-        resetTyping(); clearSpaces(); showStrip(emptyList())
+        // The spaces a pick or swipe typed or holds stay theirs, so "Hello" picked, ?123 and "," still give "Hello,".
+        resetTyping(); showStrip(emptyList())
     }
     /** Back to the letters page from wherever (the emoji panel's and the symbol pad's ABC). */
     fun letters() {
@@ -550,7 +555,7 @@ internal class KeyboardEngine(
     private fun resetTyping() {
         cancelChip(); word?.reset(); undo = null; expectedCaret = -1; pendingCarets.clear(); prefix = ""; kept.drop()
     }
-    private fun clearSpaces() { spaceAnchor = null; pickedAnchor = null; fixedAnchor = null; heldAnchor = null; swipeAnchor = null }
+    private fun clearSpaces() { apostropheAnchor = null; spaceAnchor = null; pickedAnchor = null; fixedAnchor = null; heldAnchor = null; swipeAnchor = null }
 
     // Labs › Keyboard › Adaptive touch while it is on: the word reads your own key centres once it has them.
     private var adaptive: AdaptiveTouch? = null
@@ -858,6 +863,7 @@ internal class KeyboardEngine(
         if (!target.connected) return
         val speed = keyIn()
         edited(); kept.drop()
+        settleApostrophe(text)
         val w = word
         if (w == null || symbols || !text.single().isLetter()) { type(text); return }
         undo = null
@@ -1115,6 +1121,7 @@ internal class KeyboardEngine(
         edited()
         if (value == " ") { space(); return }
         if (value == SmartQuotes.CLOSING_DOUBLE.toString() && closeQuote(SmartQuotes.CLOSING_DOUBLE)) return
+        settleApostrophe(value)
         val b = before()
         // Labs › Keyboard › Emoji shortcodes: a closing ":" puts in the emoji its name names (":fire:" is 🔥).
         if (value == ":" && shortcodes()) emoji?.index?.let { index ->
@@ -1139,6 +1146,18 @@ internal class KeyboardEngine(
                 val after = advanceBefore(b, 1, inserted)
                 if (moves) pickedAnchor = after
                 showPredictions(after); inputDone(); return
+            }
+        }
+        // An apostrophe takes it too, for a possessive or contraction ("NYC's", "don't"); [settleApostrophe] puts the
+        // space back if the next letter shows it was an opening quote.
+        if (value.length == 1 && value[0] in SpaceRules.APOSTROPHES && typedSpace && plainTextField() &&
+            SpaceRules.apostropheTakesSpace(b)) {
+            clearSpaces()
+            val apostrophe = if (smartQuotesHere()) SmartQuotes.APOSTROPHE else '\''
+            if (replace(" ", apostrophe.toString())) {
+                resetTyping(); apostropheAnchor = before()
+                apostropheOpening = if (smartQuotesHere()) SmartQuotes.OPENING_SINGLE else '\''
+                showStrip(emptyList()); inputDone(); return
             }
         }
         // Anything that starts another word puts a held space in first; marks go against the word.
@@ -1180,6 +1199,18 @@ internal class KeyboardEngine(
         val ok = commitToTarget(value)
         if (!showShortcode()) showPredictions(if (w != null && ok) advanceBefore(text, 0, value) else null)
         inputDone()
+    }
+    /** The next key after an apostrophe took a picked word's space ([apostropheAnchor]): a letter that can't go on a
+     * contraction or possessive ([SpaceRules.APOSTROPHE_ENDINGS]) shows it was an opening quote, so the space comes
+     * back before it ("NYC 'quote"). Anything else leaves it joined. */
+    private fun settleApostrophe(next: String) {
+        val anchor = apostropheAnchor ?: return
+        apostropheAnchor = null
+        val c = next.singleOrNull() ?: return
+        if (!c.isLetter() || c.lowercaseChar() in SpaceRules.APOSTROPHE_ENDINGS || before() != anchor) return
+        val at = if (expectedCaret >= 0) expectedCaret else minOf(selStart, selEnd)
+        // The word typed next expects the cursor one further on, past the space put back.
+        if (replace(anchor.last().toString(), " $apostropheOpening") && at >= 0) expectedCaret = at + 1
     }
     /** Labs › Keyboard › Typing log: once [event] has been handled (posted, so after everything it does at once), the
      * text around the cursor and the space and fix state it left. Off, or in a field it skips, nothing is read. */
