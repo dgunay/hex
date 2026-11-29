@@ -18,6 +18,15 @@ internal object SpaceRules {
      * in a URL field any joiner too ("github" picked, then "." or "/" gives "github." or "github/"). */
     fun takesPickedSpace(mark: Char, url: Boolean) = mark in CLAUSE_MARKS || (url && mark in JOINERS)
 
+    /** The letters a contraction or possessive goes on with after its apostrophe: 's, 't, 'd, 'm, 'll, 're, 've. */
+    const val APOSTROPHE_ENDINGS = "stdmlrv"
+    /** The apostrophe and the single quotes Smart quotes may type in its place. */
+    const val APOSTROPHES = "'\u2019\u2018"
+
+    /** Whether an apostrophe typed after [before], which ends in a picked word's space, takes that space: the space
+     * follows a letter or digit, so a possessive or contraction ("NYC's") is likelier than an opening quote. */
+    fun apostropheTakesSpace(before: String) = before.length >= 2 && before.last() == ' ' && before[before.length - 2].isLetterOrDigit()
+
     /** Whether [mark], taking a picked suggestion's space, puts it back after itself with Labs › Keyboard › Space after
      * punctuation on ("here" picked, then "," gives "here, "): a clause mark outside a URL field, which keeps joining. */
     fun movesPickedSpace(mark: Char, url: Boolean) = !url && mark in CLAUSE_MARKS
