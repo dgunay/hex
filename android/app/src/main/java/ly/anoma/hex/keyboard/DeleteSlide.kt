@@ -42,17 +42,39 @@ internal class DeleteSlide(private val target: KeyboardTextTarget, private val c
             val it = java.text.BreakIterator.getCharacterInstance().apply { setText(before) }
             return before.length - it.preceding(before.length)
         }
-        /** Cumulative UTF-16 lengths of the last words of [before], nearest first. */
-        fun wordLengths(before: String): IntArray {
+        /** Cumulative UTF-16 lengths of the last words of [before], nearest first. Chinese has no spaces between its
+         * words, so a run of Han characters is split into its words by [hanWords] (我们晚上见 is 我们 晚上 见). */
+        fun wordLengths(before: String, hanWords: (String) -> List<Int> = ::icuWords): IntArray {
             val out = ArrayList<Int>()
             var i = before.length
+            var han: List<Int>? = null // The word ends in the Han run being taken, as indexes into [before].
             while (i > 0) {
                 while (i > 0 && !isWordCharacter(before, i)) i = previous(before, i)
-                while (i > 0 && isWordCharacter(before, i)) i = previous(before, i)
+                if (i > 0 && isHan(before, i)) {
+                    if (han == null || i !in han) {
+                        var start = i
+                        while (start > 0 && isHan(before, start)) start = previous(before, start)
+                        // The run's start always ends a word, so a run the splitter can't place goes as one.
+                        han = (hanWords(before.substring(start, i)).map { it + start } + start).sorted()
+                    }
+                    i = han.last { it < i }
+                } else {
+                    while (i > 0 && isWordCharacter(before, i) && !isHan(before, i)) i = previous(before, i)
+                }
                 out.add(before.length - i)
             }
             return out.toIntArray()
         }
+        /** Where [run]'s words start, by the system's word breaks: on Android ICU's, whose dictionary splits Chinese
+         * (words of one to four characters and more, such as 中华人民共和国's 中华 人民 共和国). */
+        private fun icuWords(run: String): List<Int> {
+            val it = java.text.BreakIterator.getWordInstance(java.util.Locale.CHINESE).apply { setText(run) }
+            val out = ArrayList<Int>()
+            var at = it.first()
+            while (at != java.text.BreakIterator.DONE) { if (at < run.length) out.add(at); at = it.next() }
+            return out
+        }
+        private fun isHan(text: String, end: Int) = Character.UnicodeScript.of(text.codePointBefore(end)) == Character.UnicodeScript.HAN
         private fun previous(text: String, i: Int) = if (i >= 2 && Character.isLowSurrogate(text[i - 1]) && Character.isHighSurrogate(text[i - 2])) i - 2 else i - 1
         /** Letters, digits, emoji and the apostrophe inside "don't" belong to a word. */
         private fun isWordCharacter(text: String, end: Int): Boolean {
