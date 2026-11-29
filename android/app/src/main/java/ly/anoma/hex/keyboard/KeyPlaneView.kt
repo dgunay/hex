@@ -14,6 +14,7 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.MetricAffectingSpan
 import android.text.style.RelativeSizeSpan
 import android.view.ContextThemeWrapper
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -35,6 +36,7 @@ import ly.anoma.hex.typing.KeyRect
 import ly.anoma.hex.typing.TouchPlane
 import ly.anoma.hex.typing.TypingWord
 import ly.anoma.hex.useInter
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** The keys: three rows from the page's layout, then ?123, comma, space, period and enter. Every
@@ -47,6 +49,8 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
         const val SLID_TAP_REACH = 1.6
         /** The most results an emoji search shows, as iPhone Hex's. */
         const val SEARCH_RESULTS = 60
+        /** The space bar's label gliding home after a pinyin flick. */
+        const val SETTLE_MS = 140L
         fun Int.isLight() = (Color.red(this) * 299 + Color.green(this) * 587 + Color.blue(this) * 114) / 1000 > 128
     }
     private val density = resources.displayMetrics.density
@@ -256,7 +260,9 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
             v.isPressed = false
             val typed = pressed && (searching || spaceGesture.up())
             if (typed) v.performClick()
-            if (pressed && spaceGesture.flicked) { tap(context, ime.feedback.haptics, Tap.Press); ime.engine.togglePinyin() }
+            val switches = pressed && spaceGesture.switches
+            if (switches) { tap(context, ime.feedback.haptics, Tap.Press); ime.engine.togglePinyin() }
+            if (spaceGesture.offset != 0f) settleSpace(switches)
             if (typed && !slid) spaceKey.typedOnLift()
             cursorSlide = null
         }
@@ -280,7 +286,9 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
                 MotionEvent.ACTION_MOVE -> {
                     val idx = e.findPointerIndex(spacePointer)
                     if (v.isPressed && idx >= 0) {
+                        val dragged = spaceGesture.offset
                         val characters = spaceGesture.move(e.getX(idx), e.getY(idx), e.eventTime)
+                        if (spaceGesture.offset != 0f) dragSpace(spaceGesture.offset) else if (dragged != 0f) settleSpace(false)
                         if (!spaceGesture.still) removeCallbacks(holdSpace)
                         // After a hold the trackpad starts at the first whole character, not on a drift under one.
                         if (characters != null && !searching && (characters != 0 || cursorSlide != null)) {
@@ -304,6 +312,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
                 MotionEvent.ACTION_CANCEL -> {
                     spacePointer = MotionEvent.INVALID_POINTER_ID
                     roll.up(v); removeCallbacks(holdSpace); v.isPressed = false; cursorSlide = null
+                    if (spaceGesture.offset != 0f) settleSpace(false)
                 }
             }
             true
@@ -1234,12 +1243,45 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
             else if (ime.engine.pinyinTyping()) context.getString(R.string.keyboard_pinyin_space)
             else next.spoken.label
         // Labs › Keyboard › Pinyin: ‹ › say a flick along the bar switches between English and pinyin.
-        val shown = if (ime.feedback.pinyin && !next.translate) "‹  $label  ›" else label
+        val shown = if (ime.feedback.pinyin && !next.translate) arrows(label) else label
+        spaceOther = arrows(if (ime.engine.pinyinTyping()) next.spoken.label else context.getString(R.string.keyboard_pinyin_space))
         spaceKey.contentDescription = context.getString(R.string.keyboard_space)
         spaceKey.longClickLabel = context.getString(R.string.keyboard_space_language_action, label)
         spaceKey.label?.text = shown
         spaceKey.labelSize = if (next.translate) 12f else 14f
         spaceKey.requestLayout() // A longer language name is fitted to the bar again.
+    }
+    private fun arrows(label: String) = "‹  $label  ›"
+    /** What the space bar would read after a flick: the label [dragSpace] brings in. */
+    private var spaceOther = ""
+    private var spaceIncoming: TextView? = null
+    /** Labs › Keyboard › Pinyin: the space bar's label follows a flick [offset] px along, fading as the other one
+     * (English or 拼音) comes in behind it from the side the finger left, as SwiftKey's does. */
+    private fun dragSpace(offset: Float) {
+        val label = spaceKey.label ?: return
+        val w = spaceKey.face.width * 0.5f
+        if (w <= 0f) return
+        val incoming = spaceIncoming ?: TextView(context).also { t ->
+            t.gravity = Gravity.CENTER; t.includeFontPadding = false; t.maxLines = 1
+            spaceKey.face.addView(t, FrameLayout.LayoutParams(-1, -1)); spaceIncoming = t
+        }
+        label.animate().cancel(); incoming.animate().cancel()
+        val d = offset.coerceIn(-w, w)
+        val f = abs(d) / w
+        label.translationX = d; label.alpha = 1f - f
+        incoming.text = spaceOther; incoming.typeface = label.typeface
+        incoming.setTextSize(TypedValue.COMPLEX_UNIT_PX, label.textSize); incoming.setTextColor(label.currentTextColor)
+        incoming.translationX = d - Math.signum(d) * w; incoming.alpha = f
+        incoming.visibility = if (d == 0f) INVISIBLE else VISIBLE
+    }
+    /** The finger lifted from a flick, or it became a cursor slide: the label glides home. [switched]: it now reads
+     * what was coming in, so it starts from where that was. */
+    private fun settleSpace(switched: Boolean) {
+        val label = spaceKey.label ?: return
+        val incoming = spaceIncoming
+        if (switched && incoming != null && incoming.visibility == VISIBLE) { label.translationX = incoming.translationX; label.alpha = incoming.alpha }
+        incoming?.visibility = INVISIBLE
+        label.animate().translationX(0f).alpha(1f).setDuration(SETTLE_MS).start()
     }
     fun flushRollover() = roll.flush()
 
@@ -1259,6 +1301,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
         clearPressed(rows)
         clearPressed(bottom)
         clearPressed(emojiBottom)
+        if (spaceGesture.offset != 0f) settleSpace(false)
         // As the Hex key's: a dictation a held comma started goes on, and ✓ finishes it.
         talkingKey?.isPressed = false; talkingKey = null
         deleting = false
