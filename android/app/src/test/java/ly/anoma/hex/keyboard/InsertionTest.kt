@@ -244,6 +244,14 @@ class InsertionTest {
         assertEquals(listOf(1000L, 500L, 250L, 125L, 90L), generateSequence(1000L) { HeldDeleteWords.next(it, 50) }.take(5).toList())
         assertEquals(50, HeldDeleteWords.clampSpeedup(90)); assertEquals(200, HeldDeleteWords.clampDelay(10))
     }
+    @Test fun anApostropheAfterAPickedWordJoinsIt() {
+        assertEquals(true, SpaceRules.apostropheTakesSpace("I love NYC "))
+        assertEquals(true, SpaceRules.apostropheTakesSpace("a fan of SwiftKey "))
+        assertEquals(false, SpaceRules.apostropheTakesSpace("he said, "))
+        assertEquals(false, SpaceRules.apostropheTakesSpace(" "))
+        assertEquals(true, 's' in SpaceRules.APOSTROPHE_ENDINGS && 'l' in SpaceRules.APOSTROPHE_ENDINGS)
+        assertEquals(false, 'q' in SpaceRules.APOSTROPHE_ENDINGS)
+    }
     @Test fun aDeleteSlideSelectsWholeWordsWithTheirSpaces() {
         assertEquals(listOf(4, 9, 14), DeleteSlide.wordLengths("far away from home").take(3))
         assertEquals(listOf(7, 14), DeleteSlide.wordLengths("Hello, world. ").toList())
