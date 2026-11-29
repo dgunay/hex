@@ -1299,11 +1299,13 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
         val label = if (next.translate) context.getString(R.string.keyboard_space_translate, DictationLanguage.Spanish.label)
             else if (ime.engine.pinyinTyping()) context.getString(R.string.keyboard_pinyin_space)
             else next.spoken.label
+        // Labs › Keyboard › Pinyin: ‹ › say a flick along the bar switches between English and pinyin.
+        val shown = if (ime.feedback.pinyin && !next.translate) "‹  $label  ›" else label
         spaceKey.contentDescription = context.getString(R.string.keyboard_space)
         // What TalkBack's long click does, which follows Labs › Keyboard › Hold space: dictate on and off, or the list.
         spaceKey.longClickLabel = if (ime.feedback.holdSpace.hold == HoldSpace.Hold.Dictation)
             context.getString(R.string.keyboard_space_dictate_action) else context.getString(R.string.keyboard_space_language_action, label)
-        spaceKey.label?.text = label
+        spaceKey.label?.text = shown
         spaceKey.labelSize = if (next.translate) 12f else 14f
         spaceKey.requestLayout() // A longer language name is fitted to the bar again.
     }
