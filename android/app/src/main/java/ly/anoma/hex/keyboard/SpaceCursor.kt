@@ -10,21 +10,33 @@ import kotlin.math.sign
  * that lifts within [QUICK_MS] types a space however far it drifted (Gboard: 150 ms always, 200 ms
  * for short drifts), and so does any press that never
  * moved the cursor. Only Hex's long press differs: held still, it opens the dictation-language menu. */
-internal class SpaceGesture(private val start: Float, private val step: Float, private val stillSlop: Float) {
+internal class SpaceGesture(private val start: Float, private val step: Float, private val stillSlop: Float,
+                            /** Labs › Keyboard › Pinyin: the travel within [QUICK_MS] that makes a press a flick. */
+                            private val flick: Float = Float.MAX_VALUE) {
     companion object { const val QUICK_MS = 180L }
     var sliding = false
         private set
+    /** Labs › Keyboard › Pinyin: a quick slide along the space bar, before it could move the cursor, switches between
+     * English and pinyin (SwiftKey's swipe; iOS Hex's languages switch the same way). It types no space and never
+     * moves the cursor. Only while [down] was told flicks switch. */
+    var flicked = false
+        private set
+    private var flicks = false
     private var originX = 0f
     private var originY = 0f
     private var downAt = 0L
     private var moved = 0f
 
-    fun down(x: Float, y: Float, time: Long) { sliding = false; originX = x; originY = y; downAt = time; moved = 0f }
+    fun down(x: Float, y: Float, time: Long, flicks: Boolean = false) {
+        sliding = false; flicked = false; this.flicks = flicks; originX = x; originY = y; downAt = time; moved = 0f
+    }
 
     /** The finger moved: how many characters the cursor should be from where it was, or null until it slides. */
     fun move(x: Float, y: Float, time: Long): Int? {
         val dx = x - originX
         moved = maxOf(moved, abs(dx), abs(y - originY))
+        if (flicks && !sliding && !flicked && abs(dx) >= flick && time - downAt < QUICK_MS) flicked = true
+        if (flicked) return null
         if (!sliding && abs(dx) >= start && time - downAt >= QUICK_MS) sliding = true
         return if (sliding) dx.sign.toInt() * characters(abs(dx)) else null
     }
@@ -35,7 +47,7 @@ internal class SpaceGesture(private val start: Float, private val step: Float, p
     val still get() = moved < stillSlop
 
     /** The finger lifted: true when the press types its space. */
-    fun up() = !sliding
+    fun up() = !sliding && !flicked
 }
 
 /** Moves the cursor whole characters (grapheme clusters, so 👍🏽 is one) from where a slide began: left

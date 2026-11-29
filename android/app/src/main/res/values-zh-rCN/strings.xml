@@ -250,6 +250,11 @@
     <string name="swiftkey_layout_detail">使用 SwiftKey 的长按符号、底行和符号页；长按逗号说话</string>
     <string name="compact_german">紧凑德语布局</string>
     <string name="compact_german_detail">德语 QWERTZ 不显示 ü、ö、ä 键；长按 a、o 或 u 输入</string>
+    <string name="pinyin">拼音输入</string>
+    <string name="pinyin_detail">用拼音输入中文，在候选栏中选字。快速滑动空格键或在 Hex 菜单中切换 English 和拼音</string>
+    <string name="pinyin_characters">字形</string>
+    <string name="pinyin_simplified">简体</string>
+    <string name="pinyin_traditional">繁体</string>
     <string name="learn_words">学习新词</string>
     <string name="learn_words_detail">你保留原样输入、且词典中没有的词会加入你的个人词典</string>
     <string name="adaptive_touch">自适应触控</string>

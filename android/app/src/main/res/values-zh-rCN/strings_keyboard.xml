@@ -81,6 +81,10 @@
     <string name="keyboard_action_send">发送</string>
     <string name="keyboard_menu_style">风格</string>
     <string name="keyboard_menu_language">语言</string>
+    <string name="keyboard_menu_keyboard">键盘</string>
+    <string name="keyboard_menu_english">English</string>
+    <string name="keyboard_pinyin_space">拼音</string>
+    <string name="keyboard_pinyin_more">更多候选字词</string>
     <string name="keyboard_menu_next_dictation">下次听写</string>
     <string name="keyboard_menu_feedback">打字反馈</string>
     <string name="keyboard_menu_accents">更多字符</string>

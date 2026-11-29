@@ -396,6 +396,41 @@ These are listed with their features; the bugs aren't in upstream's code.
   - Android Keyboard: Emoji search (Labs)
   - `3f90b3f7` Android Keyboard: Emoji search shows its results in a grid above the keys
 
+## Chinese
+
+### Pinyin (Labs)
+
+- **Switch:** Labs › Keyboard › Pinyin (中文) (off), with **Characters**: Simplified (default) or Traditional. Kept on
+  the `android-pinyin` branch until it settles.
+- **What:** the letter keys type pinyin. The letters stay in the strip, split into syllables (ni'hao'ma), with the
+  candidates beside them; nothing reaches the field until one is picked.
+  - **Space** types the first candidate. Several words read together come first ("nihaoma" → 你好吗).
+  - **A candidate** types it. One that covers only the start ("你好" from "nihaoma") leaves the rest ("ma") to pick
+    next, and **Delete** right after gives it back as pinyin.
+  - **Initials** stand for syllables ("nh" → 你好, "zg" → 中国), and a last syllable needn't be finished ("nih").
+  - **▾** shows every candidate in the keys' place.
+  - **Return** types the letters as typed. A mark or digit types the first candidate, then itself.
+  - After a pick, the strip offers what often follows it (联想).
+  - The comma and period are full-width ， and 。; holding 。 offers （）、！，？ and the rest, plus half-width . , ?
+  - Auto-capitalisation and swipe typing are off while it types.
+- **Switching:** a quick flick along the space bar, as on SwiftKey, or Hex menu › Keyboard. The flick has to travel
+  30 dp within the 180 ms before a slide can move the cursor, so the cursor slide is unchanged. The space bar reads
+  拼音 while it types, and the choice is kept for the next field. Password, email and URL fields and number pads
+  always type as before.
+- **Words:** `assets/pinyin/zh.pinyin` (1.6 MB), built by `scripts/build-pinyin-dictionary.py` from AOSP
+  PinyinIME's 65k-word list and OpenCC's Simplified-to-Traditional tables with Taiwan's character forms (both
+  Apache-2.0). Traditional is a conversion: words stay Mainland words (软件 is 軟件, not 軟體). It is read once, off
+  the main thread, the first time pinyin is on.
+- **How:** `pinyin/PinyinDictionary` (a trie keyed by syllables) and `pinyin/PinyinComposer` (letters, candidates,
+  picks), `keyboard/PinyinTyping` (the engine hands it letters, space, marks, Delete and Return first, the way Emoji
+  search takes them), `keyboard/PinyinViews` (the line over the strip, and the grid). The engine's other changes are
+  one line each. Nothing is learned yet, so private fields need nothing extra.
+- **Later:** fixing finger slips with the tap model, ranked below exact matches; fuzzy pinyin (z/zh, n/l, an/ang) as
+  an option.
+- **Upstream:** the roadmap lists "Chinese input: Pinyin and Shuangpin" for iOS; no code yet on either platform. If
+  Android gets iOS's Keyboard › Languages list, 拼音 should become one of its languages.
+- **Commit:** Android Keyboard: Pinyin (Labs).
+
 ## Dictation
 
 ### Dictation sounds volume (Labs)

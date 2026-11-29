@@ -174,7 +174,8 @@ class HexKeyboard : InputMethodService() {
             learned = { if (preferences.learnFixes) fixes.record(it) },
             adaptiveTouch = { if (feedback.adaptiveTouch) AdaptiveTouchStore.get(this) else null },
             swipeUnavailable = ::swipeUnavailable,
-            learnWord = ::learnWord).also { it.afterMark = ::startNote }
+            learnWord = ::learnWord,
+            pinyinWords = { assets.open("pinyin/zh.pinyin").bufferedReader() }).also { it.afterMark = ::startNote }
     }
     /** Labs › Keyboard › Typing log turned on or off; on, the log starts with the settings typing reads. */
     private fun typingLogChanged() {
@@ -189,6 +190,7 @@ class HexKeyboard : InputMethodService() {
         if (key == TypingPreferences.NUMBER_ROW) engine.numberRowChanged()
         if (key == TypingPreferences.SWIFTKEY_LAYOUT) engine.swiftKeyLayoutChanged()
         if (key == TypingPreferences.COMPACT_GERMAN) engine.compactGermanChanged()
+        if (key == TypingPreferences.PINYIN) engine.pinyinChanged()
         if (key == TypingPreferences.SNUG_BOTTOM) rebuildKeyboard()
         if (key == TypingPreferences.LOCAL_CURRENCY) engine.localCurrencyChanged()
         if (key == TypingPreferences.EMOJI_SUGGESTIONS) engine.emojiSuggestionsChanged()

@@ -105,6 +105,10 @@
     <string name="keyboard_action_send">Send</string>
     <string name="keyboard_menu_style">Style</string>
     <string name="keyboard_menu_language">Language</string>
+    <string name="keyboard_menu_keyboard">Keyboard</string>
+    <string name="keyboard_menu_english">English</string>
+    <string name="keyboard_pinyin_space">拼音</string>
+    <string name="keyboard_pinyin_more">More candidates</string>
     <string name="keyboard_menu_next_dictation">Next dictation</string>
     <string name="keyboard_menu_feedback">Typing feedback</string>
     <string name="keyboard_menu_accents">More characters</string>

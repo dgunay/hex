@@ -157,6 +157,18 @@ internal class TypingPreferences(context: Context) {
     var compactGerman: Boolean
         get() = prefs.getBoolean(COMPACT_GERMAN, false)
         set(value) { prefs.edit().putBoolean(COMPACT_GERMAN, value).apply() }
+    /** Labs › Keyboard › Pinyin: Chinese typed as pinyin, picked from the strip, switched to with a flick of the space bar or the Hex menu. Off by default. */
+    var pinyin: Boolean
+        get() = prefs.getBoolean(PINYIN, false)
+        set(value) { prefs.edit().putBoolean(PINYIN, value).apply() }
+    /** Whether the keys type pinyin now (the Hex menu's Keyboard: 拼音) rather than English; kept for the next field. */
+    var pinyinOn: Boolean
+        get() = prefs.getBoolean(PINYIN_ON, false)
+        set(value) { prefs.edit().putBoolean(PINYIN_ON, value).apply() }
+    /** Labs › Keyboard › Pinyin › Characters: Traditional rather than Simplified. */
+    var pinyinTraditional: Boolean
+        get() = prefs.getBoolean(PINYIN_TRADITIONAL, false)
+        set(value) { prefs.edit().putBoolean(PINYIN_TRADITIONAL, value).apply() }
     /** Labs › Keyboard › Learn new words: a spelling no dictionary knows that you keep as typed (its chip tapped over a
      * correction, or the correction undone) joins Android's personal dictionary ([LearnedWords], #3020). Off by default. */
     var learnWords: Boolean
@@ -289,6 +301,9 @@ internal class TypingPreferences(context: Context) {
         const val CLOSING_QUOTE_TAKES_SPACE = "closingQuoteTakesSpace"
         const val SWIFTKEY_LAYOUT = "swiftKeyLayout"
         const val COMPACT_GERMAN = "compactGerman"
+        const val PINYIN = "pinyin"
+        const val PINYIN_ON = "pinyinOn"
+        const val PINYIN_TRADITIONAL = "pinyinTraditional"
         const val LEARN_WORDS = "learnWords"
         const val MORE_SUGGESTIONS = "moreSuggestions"
         const val ADAPTIVE_TOUCH = "adaptiveTouch"
