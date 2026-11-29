@@ -41,7 +41,7 @@ internal class PinyinBar(context: Context, height: Int, private val pick: (Int) 
         setBackgroundColor(context.getColor(R.color.keyboard))
         minimumHeight = height
         spelled.apply {
-            typeface = Typeface.MONOSPACE; setTextColor(quiet); setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
+            typeface = Typeface.MONOSPACE; setTextColor(quiet); setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
             maxLines = 1; ellipsize = TextUtils.TruncateAt.START; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), 0, dp(8), 0); maxWidth = dp(140)
         }
@@ -64,9 +64,9 @@ internal class PinyinBar(context: Context, height: Int, private val pick: (Int) 
         more.visibility = if (shown.spelled.isEmpty()) GONE else VISIBLE
         row.removeAllViews()
         for ((i, c) in shown.candidates.take(BAR_CANDIDATES).withIndex()) row.addView(TextView(context).apply {
-            text = c; gravity = Gravity.CENTER; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_DIP, StripText.SIZE + 1)
+            text = c; gravity = Gravity.CENTER; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_DIP, CANDIDATE_SIZE)
             useInter(if (i == 0 && shown.spelled.isNotEmpty()) 650 else 450)
-            setPadding(dp(12), 0, dp(12), 0); background = pressable()
+            setPadding(dp(12), 0, dp(12), 0); includeFontPadding = false; background = pressable()
             setOnClickListener { pick(i) }
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT))
         scroll.scrollTo(0, 0)
@@ -81,6 +81,8 @@ internal class PinyinBar(context: Context, height: Int, private val pick: (Int) 
     companion object {
         /** The candidates the line scrolls through; ▾ shows them all. */
         const val BAR_CANDIDATES = 30
+        /** Han characters fill most of the strip's height, where Latin words at the strip's size would look small. */
+        const val CANDIDATE_SIZE = 23f
     }
 }
 
@@ -113,7 +115,7 @@ internal class PinyinGrid(context: Context, private val pick: (Int) -> Unit) : S
                 used = 0
             }
             row!!.addView(TextView(context).apply {
-                text = c; gravity = Gravity.CENTER; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18f)
+                text = c; gravity = Gravity.CENTER; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_DIP, 24f)
                 useInter(if (i == 0) 650 else 450); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
                 background = StateListDrawable().apply {
                     addState(intArrayOf(android.R.attr.state_pressed), ColorDrawable(context.getColor(R.color.pressed)))
