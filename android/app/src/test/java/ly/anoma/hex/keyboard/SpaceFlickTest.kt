@@ -43,4 +43,27 @@ class SpaceFlickTest {
         assertFalse(g.flicked)
         assertTrue(g.up())
     }
+
+    @Test fun theLabelFollowsTheFingerAndDraggingBackSwitchesNothing() {
+        val g = gesture()
+        g.down(100f, 10f, 0, flicks = true)
+        g.move(140f, 10f, 50)
+        assertEquals(40f, g.offset)
+        g.move(200f, 10f, 100)
+        assertTrue(g.switches)
+        g.move(400f, 10f, 600) // a flick follows the finger however long it is held
+        assertEquals(300f, g.offset)
+        g.move(120f, 10f, 700)
+        assertFalse(g.switches)
+        assertFalse(g.up())
+    }
+
+    @Test fun theLabelGoesHomeOnceItCanOnlyMoveTheCursor() {
+        val g = gesture()
+        g.down(100f, 10f, 0, flicks = true)
+        g.move(120f, 10f, 100)
+        assertEquals(20f, g.offset)
+        g.move(150f, 10f, 250)
+        assertEquals(0f, g.offset)
+    }
 }
