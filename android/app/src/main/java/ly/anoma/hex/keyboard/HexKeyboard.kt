@@ -191,7 +191,8 @@ class HexKeyboard : InputMethodService() {
             adaptiveTouch = { if (feedback.adaptiveTouch) AdaptiveTouchStore.get(this) else null },
             fastTaps = { if (feedback.fastTaps) FastTaps(feedback.fastTapsGain) { feedback.fastTapsGain = it } else null },
             swipeUnavailable = ::swipeUnavailable,
-            learnWord = ::learnWord).also { it.afterMark = ::startNote }
+            learnWord = ::learnWord,
+            pinyinWords = { assets.open("pinyin/zh.pinyin").bufferedReader() }).also { it.afterMark = ::startNote }
     }
     /** Labs › Keyboard › Emoji search's index, read the first time a search opens. */
     internal val emojiSearchIndex by lazy { EmojiSearchIndex(assets, words) }
@@ -208,6 +209,7 @@ class HexKeyboard : InputMethodService() {
         if (key == TypingPreferences.NUMBER_ROW) engine.numberRowChanged()
         if (key == TypingPreferences.SWIFTKEY_LAYOUT) engine.swiftKeyLayoutChanged()
         if (key == TypingPreferences.COMPACT_GERMAN) engine.compactGermanChanged()
+        if (key == TypingPreferences.PINYIN) engine.pinyinChanged()
         if (key == TypingPreferences.SNUG_BOTTOM) rebuildKeyboard()
         if (key == TypingPreferences.HUNGARIAN_QWERTY) engine.hungarianQwertyChanged()
         // Labs › Keyboard › Arabic layout: turning it on or off draws العربية's keys, or the layout it falls back to.

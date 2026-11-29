@@ -229,6 +229,8 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val closingQuoteTakesSpace = remember(revision) { typing.closingQuoteTakesSpace }
     val swiftKeyLayout = remember(revision) { typing.swiftKeyLayout }
     val compactGerman = remember(revision) { typing.compactGerman }
+    val pinyin = remember(revision) { typing.pinyin }
+    val pinyinTraditional = remember(revision) { typing.pinyinTraditional }
     val hungarianQwerty = remember(revision) { typing.hungarianQwerty }
     val arabicLayout = remember(revision) { typing.arabicLayout }
     val koreanLayout = remember(revision) { typing.koreanLayout }
@@ -765,6 +767,13 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 Toggle(stringResource(R.string.compact_german), stringResource(R.string.compact_german_detail),
                                     compactGerman) { typing.compactGerman = it }
                                 Rule()
+                                // Labs › Keyboard › Pinyin: off, the keys type only the layout's letters.
+                                Toggle(stringResource(R.string.pinyin), stringResource(R.string.pinyin_detail), pinyin,
+                                    noteLines = Int.MAX_VALUE) { typing.pinyin = it }
+                                if (pinyin) {
+                                    Rule()
+                                    PinyinScript(pinyinTraditional) { typing.pinyinTraditional = it }
+                                }
                                 Toggle(stringResource(R.string.hungarian_qwerty), stringResource(R.string.hungarian_qwerty_detail),
                                     hungarianQwerty) { typing.hungarianQwerty = it }
                                 // Labs › Keyboard › Arabic layout: off, العربية is not listed in Keyboard › Keyboard layout,
@@ -1069,6 +1078,22 @@ private fun reflow(lines: List<String>) = buildString {
         Box(Modifier.size(38.dp, 23.dp).background(colorResource(if (on) R.color.ink else R.color.modifier), RoundedCornerShape(50))
             .padding(3.dp), contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) {
             Spacer(Modifier.size(17.dp).background(colorResource(if (on) R.color.page else R.color.key), RoundedCornerShape(50)))
+        }
+    }
+}
+
+/** Labs › Keyboard › Pinyin › Characters: Simplified or Traditional. */
+@Composable private fun PinyinScript(traditional: Boolean, choose: (Boolean) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val name = { t: Boolean -> if (t) R.string.pinyin_traditional else R.string.pinyin_simplified }
+    Box {
+        Entry(stringResource(R.string.pinyin_characters), value = stringResource(name(traditional)) + " ▾", action = { open = true })
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            listOf(false, true).forEach { t ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Label(stringResource(name(t)), weight = if (t == traditional) FontWeight.Medium else FontWeight.Normal) },
+                    onClick = { open = false; choose(t) })
+            }
         }
     }
 }

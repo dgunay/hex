@@ -13,6 +13,8 @@ internal interface KeyboardSurface {
     /** [more]: the words past the slots (Labs › Keyboard › More suggestions), a scroll away; [keepScroll] leaves the
      * strip scrolled where it was, the same word's next strip. */
     fun shown(slots: List<Suggestion?>, more: List<Suggestion> = emptyList(), keepScroll: Boolean = false)
+    /** Labs › Keyboard › Pinyin: its line in the strip's place (pinyin being typed, or what may follow a pick), or none. */
+    fun pinyin(shown: PinyinShown?) {}
     /** Offer Undo dictation, or stop offering it. */
     fun undoDictation(shown: Boolean)
     /** The strip's tools changed (Labs › Keyboard › Keyboard tools): Undo follows the last autocorrection. */

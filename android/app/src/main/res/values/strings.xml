@@ -308,6 +308,11 @@
     <string name="swiftkey_layout_detail">SwiftKey\'s held symbols, bottom row and symbol pages; hold comma to talk</string>
     <string name="compact_german">Compact German layout</string>
     <string name="compact_german_detail">German QWERTZ without the ü, ö and ä keys; hold a, o or u for them</string>
+    <string name="pinyin">Pinyin (中文)</string>
+    <string name="pinyin_detail">Type Chinese in pinyin and pick the characters in the strip. Flick the space bar, or use the Hex menu, to switch between English and 拼音</string>
+    <string name="pinyin_characters">Characters</string>
+    <string name="pinyin_simplified">Simplified</string>
+    <string name="pinyin_traditional">Traditional</string>
     <string name="hungarian_qwerty">Hungarian QWERTY layout</string>
     <string name="hungarian_qwerty_detail">Hungarian on QWERTY instead of QWERTZ, the same held accents</string>
     <string name="arabic_layout">Arabic layout</string>
