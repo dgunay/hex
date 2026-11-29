@@ -882,8 +882,11 @@ internal class KeyboardEngine(
         val held = sameAnchor(heldAnchor, before)
         if (!held && !sameAnchor(swipeAnchor, before)) return before
         heldAnchor = null; swipeAnchor = null
+        // Where the cursor will be counts this space, also when nothing was expected yet (after a swipe): the letter
+        // that follows would otherwise expect one place too few, and the word typed after it would be dropped.
+        val at = if (expectedCaret >= 0) expectedCaret else minOf(selStart, selEnd)
         if (!commitToTarget(" ")) return before
-        if (expectedCaret >= 0) recordExpectedCaret(expectedCaret + 1)
+        if (at >= 0) recordExpectedCaret(at + 1)
         return advanceBefore(before, 0, " ")
     }
     private fun replace(old: String, new: String): Boolean {
