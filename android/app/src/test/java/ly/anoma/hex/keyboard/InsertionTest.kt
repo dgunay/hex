@@ -286,6 +286,13 @@ class InsertionTest {
         assertEquals(listOf(4, 9, 14), DeleteSlide.wordLengths("far away from home").take(3))
         assertEquals(listOf(7, 14), DeleteSlide.wordLengths("Hello, world. ").toList())
         assertEquals(listOf(6), DeleteSlide.wordLengths("don't ").toList())
+        // Chinese: a run of Han characters goes a word at a time, its marks with the word before them.
+        val words = mapOf("我们晚上见" to listOf(0, 2, 4), "你好" to listOf(0))
+        val split = { run: String -> words[run] ?: emptyList() }
+        assertEquals(listOf(1, 3, 5), DeleteSlide.wordLengths("我们晚上见", split).toList())
+        assertEquals(listOf(2, 4, 6), DeleteSlide.wordLengths("我们晚上见。", split).toList())
+        assertEquals(listOf(3, 6), DeleteSlide.wordLengths("hi 你好，", split).toList())
+        assertEquals(listOf(2), DeleteSlide.wordLengths("某某", split).toList()) // one the splitter can't place goes whole
         val delete = DeleteGesture(start = 140f, step = 95f, cancel = 84f, stillSlop = 21f)
         delete.down(1000f)
         assertEquals(0, delete.move(940f)); assertEquals(true, delete.tap)
