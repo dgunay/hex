@@ -148,7 +148,8 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
     private var deleting = false
     private var repeated = false
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
-    private val spaceGesture = SpaceGesture(KeyboardMetrics.CURSOR_START * density, KeyboardMetrics.CURSOR_STEP * density, slop.toFloat())
+    private val spaceGesture = SpaceGesture(KeyboardMetrics.CURSOR_START * density, KeyboardMetrics.CURSOR_STEP * density, slop.toFloat(),
+        KeyboardMetrics.SPACE_FLICK * density)
     private var cursorSlide: CursorSlide? = null
     private var spacePoint: KeyPoint? = null
     /** Labs › Keyboard › Hold space to dictate: the space bar's hold started a dictation, which it finishes on lifting. */
@@ -272,6 +273,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
             if (talkingSpace) { talkingSpace = false; ime.finishSpeech(); return }
             val typed = pressed && (searching || spaceGesture.up())
             if (typed) v.performClick()
+            if (pressed && spaceGesture.flicked) { tap(context, ime.feedback.haptics, Tap.Press); ime.engine.togglePinyin() }
             if (typed && !slid) spaceKey.typedOnLift()
         }
         spaceKey.setOnTouchListener { v, e ->
@@ -287,7 +289,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
                         v.isPressed = false; cursorSlide = null
                         if (typing) v.performClick()
                     }
-                    v.isPressed = true; cursorSlide = null; spaceGesture.down(x, y, e.eventTime)
+                    v.isPressed = true; cursorSlide = null; spaceGesture.down(x, y, e.eventTime, flicks = ime.feedback.pinyin)
                     spacePoint = KeyPoint((v.left + x).toDouble(), (bottom.top - rows.top + y).toDouble())
                     if (!searching) postDelayed(holdSpace, ime.feedback.holdSpaceMillis(ViewConfiguration.getLongPressTimeout().toLong()))
                 }
@@ -411,6 +413,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
     private fun periodHolds(page: KeyboardPage?): List<List<String>> = when {
         page == null || page.symbols -> listOf(LetterFeedback.symbolHolds(periodText(page)[0]))
         page.swiftKey -> LetterFeedback.swiftKeyPeriodHolds
+        page.pinyin -> LetterFeedback.pinyinPeriodHolds
         else -> LetterFeedback.periodHolds
     }
 
@@ -438,6 +441,8 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
 
     fun showPage(page: KeyboardPage) {
         val shown = current
+        // Labs › Keyboard › Pinyin switched: the space bar names 拼音 or the dictation language again.
+        if (shown != null && shown.pinyin != page.pinyin) refreshSpace()
         val letterSymbols = ime.feedback.letterSymbols
         // Shift only recases the letters and changes nothing on the symbol pages: neither draws the keys again,
         // which would drop a key a second finger is already on (typing the first of a sentence turns shift off).
@@ -1292,6 +1297,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
         val next = ime.preferences.options(ime.nextEnglish)
         // Translation is always from Spanish, also while Automatic listens for it among other languages.
         val label = if (next.translate) context.getString(R.string.keyboard_space_translate, DictationLanguage.Spanish.label)
+            else if (ime.engine.pinyinTyping()) context.getString(R.string.keyboard_pinyin_space)
             else next.spoken.label
         spaceKey.contentDescription = context.getString(R.string.keyboard_space)
         // What TalkBack's long click does, which follows Labs › Keyboard › Hold space: dictate on and off, or the list.

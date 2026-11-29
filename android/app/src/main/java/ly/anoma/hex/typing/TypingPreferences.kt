@@ -187,6 +187,18 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var compactGerman: Boolean
         get() = prefs.getBoolean(COMPACT_GERMAN, false)
         set(value) { prefs.edit().putBoolean(COMPACT_GERMAN, value).apply() }
+    /** Labs › Keyboard › Pinyin: Chinese typed as pinyin, picked from the strip, switched to with a flick of the space bar or the Hex menu. Off by default. */
+    var pinyin: Boolean
+        get() = prefs.getBoolean(PINYIN, false)
+        set(value) { prefs.edit().putBoolean(PINYIN, value).apply() }
+    /** Whether the keys type pinyin now (the Hex menu's Keyboard: 拼音) rather than English; kept for the next field. */
+    var pinyinOn: Boolean
+        get() = prefs.getBoolean(PINYIN_ON, false)
+        set(value) { prefs.edit().putBoolean(PINYIN_ON, value).apply() }
+    /** Labs › Keyboard › Pinyin › Characters: Traditional rather than Simplified. */
+    var pinyinTraditional: Boolean
+        get() = prefs.getBoolean(PINYIN_TRADITIONAL, false)
+        set(value) { prefs.edit().putBoolean(PINYIN_TRADITIONAL, value).apply() }
     /** Labs › Keyboard › Hungarian QWERTY layout: Magyar's letters on QWERTY (iPhone Hex's "QWERTY – Magyar") instead of
      * the standard Hungarian QWERTZ, with the same held accents. Off by default. */
     var hungarianQwerty: Boolean
@@ -411,6 +423,9 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val CLOSING_QUOTE_TAKES_SPACE = "closingQuoteTakesSpace"
         const val SWIFTKEY_LAYOUT = "swiftKeyLayout"
         const val COMPACT_GERMAN = "compactGerman"
+        const val PINYIN = "pinyin"
+        const val PINYIN_ON = "pinyinOn"
+        const val PINYIN_TRADITIONAL = "pinyinTraditional"
         const val HUNGARIAN_QWERTY = "hungarianQwerty"
         const val ARABIC_LAYOUT = "arabicLayout"
         const val LEARN_WORDS = "learnWords"
