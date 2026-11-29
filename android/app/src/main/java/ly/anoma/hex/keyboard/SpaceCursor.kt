@@ -26,9 +26,13 @@ internal class SpaceGesture(private val start: Float, private val step: Float, p
     private var originY = 0f
     private var downAt = 0L
     private var moved = 0f
+    /** Labs › Keyboard › Pinyin: how far the space bar's label follows the finger. Along while the press could still
+     * be a flick, and while it is one; 0 once it can only move the cursor or type a space. */
+    var offset = 0f
+        private set
 
     fun down(x: Float, y: Float, time: Long, flicks: Boolean = false) {
-        sliding = false; flicked = false; this.flicks = flicks; originX = x; originY = y; downAt = time; moved = 0f
+        sliding = false; flicked = false; this.flicks = flicks; originX = x; originY = y; downAt = time; moved = 0f; offset = 0f
     }
 
     /** The finger moved: how many characters the cursor should be from where it was, or null until it slides. */
@@ -36,6 +40,7 @@ internal class SpaceGesture(private val start: Float, private val step: Float, p
         val dx = x - originX
         moved = maxOf(moved, abs(dx), abs(y - originY))
         if (flicks && !sliding && !flicked && abs(dx) >= flick && time - downAt < QUICK_MS) flicked = true
+        offset = if (flicks && !sliding && (flicked || time - downAt < QUICK_MS)) dx else 0f
         if (flicked) return null
         if (!sliding && abs(dx) >= start && time - downAt >= QUICK_MS) sliding = true
         return if (sliding) dx.sign.toInt() * characters(abs(dx)) else null
@@ -45,6 +50,10 @@ internal class SpaceGesture(private val start: Float, private val step: Float, p
 
     /** Still enough for a long press to mean the menu. */
     val still get() = moved < stillSlop
+
+    /** The finger lifted from a flick still [flick] or more from where it began: it switches. Dragged back nearer,
+     * it changes nothing. */
+    val switches get() = flicked && abs(offset) >= flick
 
     /** The finger lifted: true when the press types its space. */
     fun up() = !sliding && !flicked
