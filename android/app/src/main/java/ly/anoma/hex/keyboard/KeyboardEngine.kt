@@ -457,10 +457,12 @@ internal class KeyboardEngine(
     }
     /** Shift went down: it acts at once, so a held shift and a letter type a capital. With Labs › Keyboard › Shift
      * changes a word's case on and the cursor at the end of a word, it only holds for a chord; a tap recases the word
-     * as it lifts. Caps lock goes off as ever. */
+     * as it lifts. Caps lock goes off as ever, and its tap off recases nothing. */
     fun shiftDown() {
         if (symbols) return
-        recasing = feedback.shiftRecases && recasable() != null
+        // Caps lock you turned on yourself: the tap that turns it off leaves the word you typed in capitals as it is.
+        // The lock a tap's ALL CAPS put on ([wordLock]) is part of the cycle, so the next tap still recases.
+        recasing = feedback.shiftRecases && (!shift.locked || wordLock) && recasable() != null
         // Recasing, the keys stay as they are until it lifts and the word has its new case, rather than flash to
         // capitals and back; a chord still types capitals.
         if (recasing) shift.hold() else { shift.down(clock()); showPlane() }
