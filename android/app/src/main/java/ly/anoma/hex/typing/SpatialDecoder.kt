@@ -292,8 +292,14 @@ internal class SpatialDecoder(val model: TypingModel) {
         for (i in taps.indices) cost += taps[i].cost[model.code(typed[i])]
         if (!cost.isFinite()) return none
         val readings = ArrayList<Reading>()
+        // Loose taps on a long word with two slips can price its reading out of the beam early ("sodtrware": "sof…" was
+        // gone by the r), leaving nothing: such a word nobody knows is then searched again as widely as Fix earlier words.
+        val edits = edits(typed.length)
+        val found = search(taps, 0, taps.size, edits, swears, previous).ifEmpty {
+            if (knownLiteral || edits < 2) emptyList() else search(taps, 0, taps.size, edits, swears, previous, beam = REVISIT_BEAM)
+        }
         // iOS applies the language score only to the five best spatial readings.
-        for ((w, spatial) in search(taps, 0, taps.size, edits(typed.length), swears, previous).sortedWith(spatialOrder).take(5)) if (w != literal) {
+        for ((w, spatial) in found.sortedWith(spatialOrder).take(5)) if (w != literal) {
             val wordLm = lmWeight * model.languageCost(previous, w)
             readings.add(Reading(model.text(w), spatial + wordLm, model.frequencyCost(w), wordLm))
         }
