@@ -463,7 +463,10 @@ internal class KeyboardEngine(
         recasing = feedback.shiftRecases && recasable() != null
         // Recasing, the keys stay as they are until it lifts and the word has its new case, rather than flash to
         // capitals and back; a chord still types capitals.
+        val wasLocked = shift.locked
         if (recasing) shift.hold() else { shift.down(clock()); showPlane() }
+        // Caps lock on or off: the strip's words follow it ([capsLocked]), unless it is Fix earlier words'.
+        if (shift.locked != wasLocked && earlier == null && rankingEarlier == null) showSuggestions(word)
     }
     /** Shift lifted: releases a held shift or tap, never toggling symbol pages. */
     fun shiftUp() {
@@ -653,7 +656,7 @@ internal class KeyboardEngine(
             val typed = shown(Suggestion(token, Suggestion.Kind.Typed))
             // Labs › Keyboard › More suggestions: words past the three slots, a scroll away.
             val more = if (feedback.moreSuggestions) MORE_WORDS else 0
-            fun quick() = showWord(token, Suggestion.withEmoji(w.strip(autocorrect = false, more = more).map(::shown), emojiFor(w)),
+            fun quick() = showWord(token, Suggestion.withEmoji(w.strip(autocorrect = false, more = more).map { shown(capsLocked(it)) }, emojiFor(w)),
                 if (pause) typed else null, early = pause)
             // With the model ranking, the word pairs' order never shows first: [holdForModel] keeps the strip as it is
             // until the model answers. (Shown here too, it was also what holdForModel kept, so every letter changed
@@ -667,7 +670,7 @@ internal class KeyboardEngine(
             fun full() = showWord(token, Suggestion.withEmoji(w.strip(fixes, nearWords = true, more = more).map {
                 if (it.kind == Suggestion.Kind.Fix && feedback.blocked(w.decoder.model.language, token, it.text))
                     Suggestion(it.text, Suggestion.Kind.Word) else it
-            }.map(::shown), emojiFor(w)), typed)
+            }.map { shown(capsLocked(it)) }, emojiFor(w)), typed)
             if (ranks) { holdForModel(w, token, typed, pause, ::quick, ::full); return }
             // Labs › Keyboard › Neural autocorrect: the completions, ranked by the model once it has read them, take
             // their places in whichever strip is showing by then.
@@ -786,7 +789,7 @@ internal class KeyboardEngine(
         // Labs › Keyboard › More suggestions: the next words past the three slots, a scroll away, as for a word typed.
         val count = if (feedback.moreSuggestions) TypingWord.NEXT_WORDS else Suggestion.SLOTS
         if (shows) showWord("\u0000" + before, w!!.predictions(before!!, capitalize = capsWanted()).take(count)
-            .map { shown(Suggestion(it, Suggestion.Kind.Next)) }, null)
+            .map { shown(capsLocked(Suggestion(it, Suggestion.Kind.Next))) }, null)
         else showStrip(emptyList())
     }
     /** The next words' wait for the model's order ([showPredictions]). */
@@ -795,6 +798,10 @@ internal class KeyboardEngine(
     /** A slot as the strip shows it: with Labs › Keyboard › Smart quotes on, a word shows the ’ it
      * will insert ("I'm" shows "I’m"). A pick runs [smartWord] over this text again, which leaves a
      * curly apostrophe unchanged. */
+    /** Caps lock on: the strip's words are capitals, as the letters typed are ("L" offers "LOOK", the next words "WAY"). */
+    private fun capsLocked(slot: Suggestion) =
+        if (shift.locked && slot.kind != Suggestion.Kind.Typed && slot.kind != Suggestion.Kind.Emoji) Suggestion(slot.text.uppercase(), slot.kind)
+        else slot
     private fun shown(slot: Suggestion) =
         if (smartQuotesHere()) Suggestion(SmartQuotes.word(slot.text), slot.kind) else slot
     private fun before() = if (secure) "" else target.before(96).orEmpty()
