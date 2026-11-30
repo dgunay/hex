@@ -763,7 +763,9 @@ internal class KeyboardEngine(
         val shows = w != null && before != null && !symbols && canEndWord() &&
             !KeyboardTools.showsInEmptyField(feedback.keyboardTools, before) { afterOnce() } &&
             !KeyboardTools.showsAfterSentence(feedback.keyboardTools && feedback.toolsBetweenWords, before)
-        fun current() = word === w && w!!.token.isEmpty() && before() == before
+        // A late answer leaves Fix earlier words' strip, which the cursor's move put up after this was asked: typing on at
+        // the end of a word you deleted back into ("ab" for "about") shows its fixes, not what follows it.
+        fun current() = word === w && w!!.token.isEmpty() && before() == before && earlier == null && rankingEarlier == null
         // Labs › Keyboard › Neural autocorrect: the next words show once, in the model's order, once it has read the
         // sentence; the strip is empty meanwhile. Without its answer in NEURAL_WAIT_MS they show in the word pairs' order,
         // and a later answer is left unshown.
