@@ -148,6 +148,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
     private val hostAt = IntArray(2)
     private var deleting = false
     private var repeated = false
+    private var holdDropped = false
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private val spaceGesture = SpaceGesture(KeyboardMetrics.CURSOR_START * density, KeyboardMetrics.CURSOR_STEP * density, slop.toFloat(),
         KeyboardMetrics.SPACE_FLICK * density)
@@ -736,7 +737,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
                     val idx = e.actionIndex
                     deletePointer = e.getPointerId(idx)
                     roll.down(v) { lift(typing = true) }
-                    repeated = false; deleting = true; v.isPressed = true; deleteSlide = null
+                    repeated = false; holdDropped = false; deleting = true; v.isPressed = true; deleteSlide = null
                     deleteGesture.down(e.getX(idx))
                     postDelayed(repeatDelete, KeyboardMetrics.DELETE_REPEAT_DELAY)
                 }
@@ -750,7 +751,11 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
                         }
                         // A thumb that drifted off the key stops the repeat before it starts; once it repeats, only the
                         // lift or the cancel does (a finger held on a key moves a little).
-                        if (!repeated && !deleteGesture.still) removeCallbacks(repeatDelete)
+                        if (!repeated && !deleteGesture.still) {
+                            removeCallbacks(repeatDelete)
+                            // The typing log notes a hold that moving ended before it repeated, which then deletes once on lift.
+                            if (!holdDropped && deleteSlide == null) { holdDropped = true; TypingLog.event { "delete hold dropped: the finger moved" } }
+                        }
                         if (deleteSlide?.select(words) == true) slideTick()
                     }
                 }
