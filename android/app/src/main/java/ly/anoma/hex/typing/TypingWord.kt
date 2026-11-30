@@ -294,7 +294,10 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
         val near = if (!autocorrect && nearWords && !standIn) replacement() else null
         val pool = ArrayList<String>(4)
         val lower = lookup(token.lowercase())
-        val showTyped = standIn || fix != null || near != null || blocked(token) || knows(lower)
+        // An ALL CAPS word (caps lock, emphasis) is never corrected by space, so an acronym stays, but the strip still
+        // offers the taps' readings in capitals beside it ("SOMSONE": "SOMEONE"). Your shorthand ("API") offers none.
+        val capsReadings = token.length >= 2 && token.all { it.isUpperCase() } && !(model.language == "en" && lower in shorthand)
+        val showTyped = standIn || fix != null || near != null || blocked(token) || knows(lower) || (capsReadings && nearWords)
         // [more]: words past the strip's slots, for its scroll, in the same order.
         val size = (if (showTyped) 2 else 3) + more
         val lowered = !addsCapitals && token.none { it.isUpperCase() }
@@ -329,7 +332,7 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
         // The model's likeliest completion goes next to what space puts in, before the taps' other readings, so the
         // strip that follows the pause keeps it ("gon": "gone" for space, then "gonna").
         if (fix == null || neural != null) short.firstOrNull { s -> pool.none { it.equals(s, ignoreCase = true) } }?.let(::add)
-        val readings = nearWords && !standIn && spatial && token.length >= 2 && !protected()
+        val readings = nearWords && !standIn && spatial && token.length >= 2 && (!protected() || capsReadings)
         fun reading(text: String) = if (decoder.personal?.owns(text) == true) yours(text) else shown(text)
         // A reading of a token typed with no apostrophe gets no wrong truncation ("unaltro" never offers "un'altro").
         fun read() { for (r in decision().readings) if ('\'' in lower || !truncated(r.text)) add(reading(r.text)) }
