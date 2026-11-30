@@ -1014,12 +1014,12 @@ internal class KeyboardEngine(
      * paragraph replaces the one space before the cursor, whoever typed it ("see you soon " then " gives
      * "see you soon"), going in as ” with Smart quotes. It reads only the text, so the space survives the
      * switch to ?123. Off, or outside a plain text field, the quote goes in as before. */
-    private fun closeQuote(mark: Char): Boolean {
+    private fun closeQuote(mark: Char, smart: Boolean = true): Boolean {
         val b = before()
         if (!feedback.closingQuoteTakesSpace || exactField || !plainTextField() || !b.endsWith(" ")) return false
         if (!SpaceRules.closingQuoteTakesSpace(target.before(SpaceRules.QUOTE_LOOKBACK).orEmpty())) return false
         edited()
-        val placed = (if (mark == '"' && smartQuotesHere()) SmartQuotes.CLOSING_DOUBLE else mark).toString()
+        val placed = (if (mark == '"' && smart && smartQuotesHere()) SmartQuotes.CLOSING_DOUBLE else mark).toString()
         clearSpaces()
         if (!replace(" ", placed)) return false
         resetTyping(); showPredictions(advanceBefore(b, 1, placed)); inputDone()
@@ -1145,6 +1145,8 @@ internal class KeyboardEngine(
         }
         if (pinyin?.showing == true) pinyin.finish()
         if (value == SmartQuotes.CLOSING_DOUBLE.toString() && closeQuote(SmartQuotes.CLOSING_DOUBLE)) return
+        // A " held from a letter key closes a quote as the quote key's does, and stays straight: it types what it shows.
+        if (value == "\"" && closeQuote('"', smart = false)) return
         settleApostrophe(value)
         val b = before()
         // Labs › Keyboard › Emoji shortcodes: a closing ":" puts in the emoji its name names (":fire:" is 🔥).
