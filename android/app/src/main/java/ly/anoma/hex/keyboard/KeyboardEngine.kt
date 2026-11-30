@@ -512,6 +512,14 @@ internal class KeyboardEngine(
     private fun recase() {
         val (head, tail) = recaseSpan() ?: return
         val old = head + tail
+        // A capital letter alone is already its ALL CAPS: the tap after it locks shift for the letters after it ("L",
+        // then "LOOK"), and the next one lowercases it.
+        if (tail.isEmpty() && old.length == 1 && old != old.lowercase() && !shift.locked) {
+            logAfter { "recase ${TypingLog.q(old)} → caps lock" }
+            shift.follow(true); wordLock = true; showPlane()
+            word?.takeIf { it.token == old }?.let(::showSuggestions)
+            return
+        }
         val new = WordCase.next(old)
         logAfter { "recase ${TypingLog.q(old)} → ${TypingLog.q(new)}" }
         if (new == old) return
