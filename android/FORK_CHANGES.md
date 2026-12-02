@@ -433,6 +433,16 @@ upstream's. Where upstream's differs from what the fork had:
 - **Closing quotes take the space** (#3012): now Labs › Keyboard, off (the fork's was always on). It works on the
   standard layout too: it reads only the text, so the space survives the switch to ?123, which the fork's didn't.
   It never takes a space right after the opening quote or one of several spaces.
+
+On 2026-12-01 upstream merged its own versions of two more of this fork's labs; the fork dropped its commits and
+uses upstream's:
+
+- **Emoji search** (#2965): a Search emoji bar atop the panel; the keys type into a field in the strip's place,
+  with the results in two rows above it. The fork's 🔍 key and grid are gone.
+- **Hold delay** (#2964): Short, Default and Long (200, 300 and 500 ms) instead of the fork's 100–600 ms slider,
+  and the space bar's hold scales with it. The Hex key's and SwiftKey layout's comma's hold to dictate no longer
+  follow it (350 ms, as upstream). A value the fork's slider saved reads as Default
+  (`TypingPreferences.holdDelay`).
 - **Strip taps that did nothing where text follows the cursor** (#3016): the same three cases, on for everyone.
 - **Steadier suggestion strip** (#3026): upstream's `SteadyStrip`, on for everyone, keeps a shown word in its slot
   while the word is typed and lays an unknown word out with what was typed on the left before the pause, as the fork

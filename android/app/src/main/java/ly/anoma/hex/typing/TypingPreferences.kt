@@ -300,7 +300,8 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         set(value) { prefs.edit().putString(HEIGHT, value.key).apply() }
     /** Labs › Keyboard › Hold delay: Default (today's timing) until another step is chosen. */
     var holdDelay: HoldDelay
-        get() = HoldDelay.of(prefs.getString(HOLD_DELAY, null))
+        // This fork's own Hold delay saved milliseconds under the same key: that reads as Default, not a crash.
+        get() = HoldDelay.of(prefs.all[HOLD_DELAY] as? String)
         set(value) { prefs.edit().putString(HOLD_DELAY, value.key).apply() }
     /** Labs › Keyboard › Key colors: the keys in [keyColor]'s colours, off by default. */
     var keyColors: Boolean
