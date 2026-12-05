@@ -15,7 +15,7 @@ internal class PinyinTyping(
     private val traditional: () -> Boolean,
     private val open: () -> BufferedReader,
     private val background: Executor,
-    private val main: Handler,
+    private val main: Handler?,
     private val surface: () -> KeyboardSurface?,
 ) {
     private companion object {
@@ -40,7 +40,7 @@ internal class PinyinTyping(
         background.execute {
             val read = try { open().use(PinyinDictionary::read) } catch (_: Exception) { null }
             shared = read; loading = false
-            main.post { arrived() }
+            main?.post { arrived() }
         }
     }
     private fun arrived() {

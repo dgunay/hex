@@ -682,11 +682,11 @@ internal class KeyboardEngine(
             if (ranks) { holdForModel(w, token, typed, pause, ::quick, ::full); return }
             // Labs › Keyboard › Neural autocorrect: the completions, ranked by the model once it has read them, take
             // their places in whichever strip is showing by then.
-            w.rankCompletions({ main.post(it) }) {
+            w.rankCompletions({ main?.post(it) }) {
                 if (word === w && w.token == token) { if (!pause || pendingChip != null) quick() else full() }
             }
             // ...and the readings space would ask it about now, after this letter's strip is drawn, so space finds them read.
-            main.post {
+            main?.post {
                 if (word === w && w.token == token) w.prescore()?.let { ms -> TypingLog.event { "neural ahead decided in ${ms}ms" } }
             }
             if (!pause) return
@@ -712,7 +712,7 @@ internal class KeyboardEngine(
             it.text.startsWith(token, ignoreCase = true) && !it.text.equals(token, ignoreCase = true) }
             .map { if (it.kind == Suggestion.Kind.Word) it else Suggestion(it.text, Suggestion.Kind.Word) }
         showWord(token, listOf(typed) + kept, typed, early = true)
-        main.post {
+        main?.post {
             if (word === w && w.token == token) w.prescore()?.let { ms -> TypingLog.event { "neural ahead decided in ${ms}ms" } }
         }
         fun show() { if (word === w && w.token == token) { if (pause) full() else quick() } }
@@ -720,12 +720,12 @@ internal class KeyboardEngine(
             pendingChip = null
             if (word !== w || w.token != token) return@Runnable
             var waiting: Runnable? = null
-            val rank = w.rankCompletions({ main.post(it) }) {
+            val rank = w.rankCompletions({ main?.post(it) }) {
                 if (waiting != null && pendingChip === waiting) { cancelChip(); show() }
             }
             if (rank != TypingWord.Rank.Asked) { show(); return@Runnable }
-            waiting = Runnable { pendingChip = null; show() }.also { pendingChip = it; main.postDelayed(it, NEURAL_WAIT_MS) }
-        }.also { main.postDelayed(it, NEURAL_PAUSE_MS) }
+            waiting = Runnable { pendingChip = null; show() }.also { pendingChip = it; main?.postDelayed(it, NEURAL_WAIT_MS) }
+        }.also { main?.postDelayed(it, NEURAL_PAUSE_MS) }
     }
 
     /** The word being typed's strip, its words kept in their slots ([SteadyStrip]). */
@@ -769,7 +769,7 @@ internal class KeyboardEngine(
      * sentence's end with Labs › Keyboard › Keyboard tools between words on too. [pairs]: in the word pairs'
      * order, without asking the model. */
     private fun showPredictions(before: String?, pairs: Boolean = false) {
-        pendingNext?.let(main::removeCallbacks); pendingNext = null
+        pendingNext?.let { main?.removeCallbacks(it) }; pendingNext = null
         val w = word
         val shows = w != null && before != null && !symbols && canEndWord() &&
             !KeyboardTools.showsInEmptyField(feedback.keyboardTools, before) { afterOnce() } &&
@@ -782,13 +782,13 @@ internal class KeyboardEngine(
         // and a later answer is left unshown.
         if (shows && !pairs) {
             var waiting: Runnable? = null
-            val rank = w!!.rankPredictions(before!!, { main.post(it) }) {
+            val rank = w!!.rankPredictions(before!!, { main?.post(it) }) {
                 if (waiting != null && pendingNext === waiting && current()) showPredictions(before)
             }
             if (rank == TypingWord.Rank.Asked) {
                 showStrip(emptyList())
                 waiting = Runnable { pendingNext = null; if (current()) showPredictions(before, pairs = true) }
-                    .also { pendingNext = it; main.postDelayed(it, NEURAL_WAIT_MS) }
+                    .also { pendingNext = it; main?.postDelayed(it, NEURAL_WAIT_MS) }
                 return
             }
         }
@@ -1256,7 +1256,7 @@ internal class KeyboardEngine(
     /** Labs › Keyboard › Typing log: once [event] has been handled (posted, so after everything it does at once), the
      * text around the cursor and the space and fix state it left. Off, or in a field it skips, nothing is read. */
     private inline fun logAfter(event: () -> String) {
-        if (TypingLog.on && !TypingLog.skipping) { val e = event(); main.post { logState(e) } }
+        if (TypingLog.on && !TypingLog.skipping) { val e = event(); main?.post { logState(e) } }
     }
     private fun logState(event: String) {
         if (secure) return
@@ -1312,7 +1312,7 @@ internal class KeyboardEngine(
         val token = EmojiShortcode.token(before()) ?: return false
         val index = emoji!!.index
         if (index == null) {
-            emoji.loadIndex { main.post { if (EmojiShortcode.token(before()) == token) showShortcode() } }
+            emoji.loadIndex { main?.post { if (EmojiShortcode.token(before()) == token) showShortcode() } }
             return false
         }
         shortcodeShown = EmojiShortcode.matches(token, index).map(index::emoji)
@@ -1787,7 +1787,7 @@ internal class KeyboardEngine(
             val weight = w.decoder.neuralWeight
             neural.costsLater(at.before, TypingWord.revisitWords(pool, rest), "earlier") { costs ->
                 val order = TypingWord.revisitOrder(pool, costs, weight) ?: return@costsLater
-                main.post {
+                main?.post {
                     if (rankingEarlier !== shownFor || selStart != shownFor.cursor || selEnd != shownFor.cursor) return@post
                     rankingEarlier = null
                     if (earlier == null && slots(order).isEmpty()) return@post
