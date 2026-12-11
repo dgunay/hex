@@ -139,6 +139,12 @@
     <string name="keyboard_clipboard_pinned">Pinned</string>
     <string name="keyboard_clipboard_delete">Delete</string>
     <string name="keyboard_clipboard_cancel">Cancel</string>
+    <string name="keyboard_clipboard_save_macro">Save as macro</string>
+    <string name="keyboard_menu_macros">Macros</string>
+    <string name="keyboard_macros_hint">Tap a macro to type it</string>
+    <string name="keyboard_macros_edit">Edit</string>
+    <string name="keyboard_macros_empty">No macros yet. Add texts you type often, and paste them from here.</string>
+    <string name="keyboard_macros_add">Add macros</string>
     <string name="keyboard_clipboard_clear">Clear</string>
     <string name="keyboard_menu_automatic">Automatic</string>
     <string name="keyboard_paste_english">Paste in English</string>

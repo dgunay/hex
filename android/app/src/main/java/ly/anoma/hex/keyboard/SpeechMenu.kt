@@ -21,12 +21,17 @@ internal class SpeechMenu(context: Context, private val ime: HexKeyboard,
     private enum class Page(val title: Int) {
         Home(R.string.keyboard_menu), Style(R.string.keyboard_menu_style), Language(R.string.keyboard_menu_language),
         NextDictation(R.string.keyboard_menu_next_dictation), Feedback(R.string.keyboard_menu_feedback),
-        Accents(R.string.keyboard_menu_accents), Clipboard(R.string.keyboard_menu_clipboard),
+        Accents(R.string.keyboard_menu_accents), Clipboard(R.string.keyboard_menu_clipboard), Macros(R.string.keyboard_menu_macros),
     }
     private val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private var page = Page.Home
     /** Labs › Keyboard › Clipboard history's page; [direct]: opened from the strip's tool, so going back leaves the menu. */
-    private val clipboard = ClipboardPage(context, body, paste = { close(); ime.pasteCopied(it) }, redraw = { show(Page.Clipboard) })
+    private val clipboard = ClipboardPage(context, body, paste = { close(); ime.pasteCopied(it) }, redraw = { show(Page.Clipboard) },
+        canSave = { ime.feedback.macros && !Macros.has(ime.feedback.macroList, it) },
+        save = { ime.feedback.macroList = Macros.fromClip(ime.feedback.macroList, it) })
+    /** Labs › Keyboard › Macros' page; opened from the strip's tool it is [direct] too. */
+    private val macros = MacrosPage(context, body, list = { ime.feedback.macroList }, paste = { close(); ime.pasteCopied(it) },
+        edit = { close(); ime.openMacroSettings() })
     private var direct = false
     private val prefs get() = ime.preferences
     init { addView(body); isFillViewport = true }
@@ -51,10 +56,11 @@ internal class SpeechMenu(context: Context, private val ime: HexKeyboard,
         return s(R.string.keyboard_menu_automatic) + if (choices) " · " + among.joinToString(s(R.string.language_list_separator)) { it.label } else ""
     }
     /** More characters came from a key, so going back leaves the menu. */
-    fun back() { if (page == Page.Home || page == Page.Accents || page == Page.Clipboard && direct) close() else home() }
+    fun back() { if (page == Page.Home || page == Page.Accents || (page == Page.Clipboard || page == Page.Macros) && direct) close() else home() }
     fun clipboardPage(direct: Boolean) {
         this.direct = direct; clipboard.holding = null; clipboard.clearing = false; show(Page.Clipboard)
     }
+    fun macrosPage(direct: Boolean) { this.direct = direct; show(Page.Macros) }
 
     private fun show(next: Page) {
         // The Clipboard page redraws in place after a hold, Pin or Clear: it keeps its scroll.
@@ -65,6 +71,9 @@ internal class SpeechMenu(context: Context, private val ime: HexKeyboard,
                 // Labs › Keyboard › Clipboard history; never in a password field.
                 if (ime.feedback.clipboardHistory && !ime.engine.secure)
                     row(s(R.string.keyboard_menu_clipboard), s(R.string.keyboard_menu_arrow)) { clipboardPage(direct = false) }
+                // Labs › Keyboard › Macros; never in a password field.
+                if (ime.feedback.macros && !ime.engine.secure)
+                    row(s(R.string.keyboard_menu_macros), s(R.string.keyboard_menu_arrow)) { macrosPage(direct = false) }
                 if (TypingLog.on) row(s(R.string.keyboard_menu_mark_problem), "") { ime.engine.markProblem(); close() }
                 // Labs › Keyboard › Pinyin: the keys between English and pinyin, as a flick of the space bar does.
                 if (ime.feedback.pinyin) row(s(R.string.keyboard_menu_keyboard),
@@ -125,6 +134,7 @@ internal class SpeechMenu(context: Context, private val ime: HexKeyboard,
             }
             Page.Accents -> Unit
             Page.Clipboard -> clipboard.fill()
+            Page.Macros -> macros.fill()
         }
     }
 

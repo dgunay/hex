@@ -17,10 +17,12 @@ import kotlin.math.roundToInt
 
 /** The Hex menu's Clipboard page (Labs › Keyboard › Clipboard history): a line saying what a tap and a hold do, with
  * Clear set apart at its end, then each kept text on a key-coloured tile, pinned first. A tap types the text and
- * closes the menu; a hold keeps the text in view and adds Pin, Delete and Cancel under it. Clear asks first and says
+ * closes the menu; a hold keeps the text in view and adds Pin, Delete and Cancel under it, and with Labs › Keyboard ›
+ * Macros on, Save as macro for a text the macros don't have yet. Clear asks first and says
  * that pinned texts stay. The tiles take the system's key colour, as the emoji panel does, whatever the key colours. */
 internal class ClipboardPage(private val context: Context, private val body: LinearLayout,
-                             private val paste: (String) -> Unit, private val redraw: () -> Unit) {
+                             private val paste: (String) -> Unit, private val redraw: () -> Unit,
+                             private val canSave: (String) -> Boolean = { false }, private val save: (String) -> Unit = {}) {
     /** The text held for Pin and Delete, and whether Clear is asking. Both reset when the page opens. */
     var holding: String? = null
     var clearing = false
@@ -78,6 +80,9 @@ internal class ClipboardPage(private val context: Context, private val body: Lin
             ViewCompat.addAccessibilityAction(this, s(if (item.pinned) R.string.keyboard_clipboard_unpin else R.string.keyboard_clipboard_pin)) { _, _ ->
                 ClipboardHistory.pin(context, item.text, !item.pinned); redraw(); true
             }
+            if (canSave(item.text)) ViewCompat.addAccessibilityAction(this, s(R.string.keyboard_clipboard_save_macro)) { _, _ ->
+                save(item.text); redraw(); true
+            }
             ViewCompat.addAccessibilityAction(this, s(R.string.keyboard_clipboard_delete)) { _, _ ->
                 ClipboardHistory.delete(context, item.text); redraw(); true
             }
@@ -98,6 +103,7 @@ internal class ClipboardPage(private val context: Context, private val body: Lin
             add(if (item.pinned) R.string.keyboard_clipboard_unpin else R.string.keyboard_clipboard_pin) {
                 ClipboardHistory.pin(context, item.text, !item.pinned)
             }
+            if (canSave(item.text)) add(R.string.keyboard_clipboard_save_macro) { save(item.text) }
             add(R.string.keyboard_clipboard_delete) { ClipboardHistory.delete(context, item.text) }
             add(R.string.keyboard_clipboard_cancel) { }
             tile.addView(View(context).apply { setBackgroundColor(color(R.color.rule)) },
