@@ -107,6 +107,12 @@
     <string name="keyboard_clipboard_pinned">已固定</string>
     <string name="keyboard_clipboard_delete">删除</string>
     <string name="keyboard_clipboard_cancel">取消</string>
+    <string name="keyboard_clipboard_save_macro">存为快捷短语</string>
+    <string name="keyboard_menu_macros">快捷短语</string>
+    <string name="keyboard_macros_hint">点按短语即可输入</string>
+    <string name="keyboard_macros_edit">编辑</string>
+    <string name="keyboard_macros_empty">还没有快捷短语。添加常用的文字，即可在这里粘贴。</string>
+    <string name="keyboard_macros_add">添加短语</string>
     <string name="keyboard_clipboard_clear">清除</string>
     <string name="keyboard_menu_automatic">自动</string>
     <string name="keyboard_paste_english">以英语粘贴</string>

@@ -340,6 +340,29 @@ These are listed with their features; the bugs aren't in upstream's code.
   - `99445880` Android Keyboard: Neural autocorrect reads the word's readings before space
   - `405f13ed` Android Keyboard: Neural autocorrect drops a read space gave up on
 
+## Pasting
+
+### Macros (Labs)
+
+- **Switch:** Labs › Keyboard › Macros (off). With it on, a row below it, Your macros, opens the list.
+- **What:** texts you save and paste whole. They're plain text, pasted exactly as saved, line breaks included, and
+  each can have a short name. A Macros button in the strip's tools (with Labs › Keyboard › Keyboard tools on) and a
+  Macros row in the Hex menu open a page of them; a tap pastes one and closes it. The page's Edit, or Add macros
+  when there are none, opens the list in Hex. With Clipboard history on, holding a kept text adds Save as macro.
+- **Why:** asked for: a button in the strip that opens a list of saved texts to paste. Clipboard history's pinned
+  texts aren't a good home for them: turning that lab off deletes them, only 20 are kept and the oldest pinned one
+  drops silently, re-copying one reorders the list, they can't be named or edited, and keeping them would mean
+  reading every copy.
+- **How:** `Macros` holds the rules (up to 100 macros of up to 10,000 characters, a name of up to 60, no two with the
+  same text) and saves the list in the `typing` preferences as `macroList`, one macro a line, its name and text
+  escaped as Word replacements are. `KeyboardTools` adds `StripTool.Macros` between Clipboard and Settings;
+  `MacrosPage` (the keyboard's page, next to `ClipboardPage`) pastes through `HexKeyboard.pasteCopied`, which does
+  nothing in a password field, and neither the button nor the menu row shows there. Settings' `MacroListPage` adds,
+  edits in place (tap a macro), moves up and removes. Turning the lab off keeps the list.
+- **Limits:** no placeholders such as the date or the cursor's place; no export. The list isn't backed up, as the
+  app allows no backups.
+- **Commit:** Android Keyboard: Macros, saved texts to paste from the strip (Labs).
+
 ## Emoji
 
 ### Emoji shortcodes (Labs)

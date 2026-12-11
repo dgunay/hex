@@ -7,9 +7,10 @@ import org.junit.Test
 
 class KeyboardToolsTest {
     private fun tools(enabled: Boolean = true, secure: Boolean = false, busy: Boolean = false,
-                      emoji: Boolean = true, hasClip: Boolean = true, canUndo: Boolean = true, history: Boolean = false) =
+                      emoji: Boolean = true, hasClip: Boolean = true, canUndo: Boolean = true, history: Boolean = false,
+                      macros: Boolean = false) =
         KeyboardTools.tools(enabled = enabled, busy = busy, secure = { secure }, emoji = { emoji },
-            canUndo = { canUndo }, clipboard = { hasClip }, history = { history })
+            canUndo = { canUndo }, clipboard = { hasClip }, history = { history }, macros = { macros })
 
     @Test fun withTheLabOffThereAreNoTools() {
         assertEquals(emptyList<StripTool>(), tools(enabled = false))
@@ -35,6 +36,14 @@ class KeyboardToolsTest {
     @Test fun undoNeedsAnAutocorrectionToRevert() {
         assertTrue(StripTool.Undo !in tools(canUndo = false))
         assertTrue(StripTool.Undo in tools(canUndo = true))
+    }
+
+    // Labs › Keyboard › Macros: its button sits after Clipboard's and before Settings, and only with the lab on.
+    @Test fun macrosNeedsItsLab() {
+        assertTrue(StripTool.Macros !in tools())
+        assertEquals(listOf(StripTool.Emoji, StripTool.Paste, StripTool.Clipboard, StripTool.Macros, StripTool.Settings, StripTool.Undo),
+            tools(history = true, macros = true))
+        assertEquals(emptyList<StripTool>(), tools(macros = true, secure = true))
     }
 
     @Test fun nothingShowsInAPasswordField() {

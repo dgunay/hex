@@ -85,6 +85,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
     private val toolEmoji = toolButton(R.drawable.ic_emoji, R.string.keyboard_emoji) { host.openEmoji() }
     private val toolPaste = toolButton(R.drawable.ic_paste, R.string.keyboard_tool_paste) { ime.pasteClipboard() }
     private val toolClipboard = toolButton(R.drawable.ic_clipboard, R.string.keyboard_menu_clipboard) { host.openClipboard() }
+    private val toolMacros = toolButton(R.drawable.ic_macros, R.string.keyboard_menu_macros) { host.openMacros() }
     private val toolSettings = toolButton(R.drawable.ic_settings, R.string.keyboard_tool_settings) { ime.openKeyboardSettings() }
     private val toolUndo = toolButton(R.drawable.ic_undo, R.string.keyboard_tool_undo) { ime.engine.undoAutocorrection() }
     private val clipboard = context.getSystemService(ClipboardManager::class.java)
@@ -217,7 +218,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         inlineArea.visibility = GONE
         idleRow.addView(inlineArea, LinearLayout.LayoutParams(0, -1, 1f))
         toolsRow.gravity = Gravity.CENTER_VERTICAL
-        listOf(toolEmoji, toolPaste, toolClipboard, toolSettings, toolUndo).forEach {
+        listOf(toolEmoji, toolPaste, toolClipboard, toolMacros, toolSettings, toolUndo).forEach {
             toolsRow.addView(it, LinearLayout.LayoutParams(dp(40), -1))
         }
         toolsRow.visibility = GONE
@@ -496,9 +497,9 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         val tools = if (fresh != null) emptyList() else KeyboardTools.tools(enabled = ime.feedback.keyboardTools,
             busy = busy, secure = { ime.engine.secure },
             emoji = { !compact && ime.engine.emojiAvailable }, canUndo = { ime.engine.canUndoAutocorrection },
-            clipboard = { ime.hasClipboard() }, history = { ime.feedback.clipboardHistory })
-            // The strip without keys has no page for the clipboard history (it opens the Hex menu's page).
-            .filter { !compact || it != StripTool.Clipboard }
+            clipboard = { ime.hasClipboard() }, history = { ime.feedback.clipboardHistory }, macros = { ime.feedback.macros })
+            // The strip without keys has no page for the clipboard history or the macros (they open the Hex menu's pages).
+            .filter { !compact || (it != StripTool.Clipboard && it != StripTool.Macros) }
         noticeRow.visibility = if (noted) VISIBLE else GONE
         undoBox.visibility = if (undo) VISIBLE else GONE
         // A note that came with text ("Stopped at 1 minute") shares the line with Undo, which then takes only its width,
@@ -536,6 +537,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         toolEmoji.visibility = if (StripTool.Emoji in tools) VISIBLE else GONE
         toolPaste.visibility = if (StripTool.Paste in tools) VISIBLE else GONE
         toolClipboard.visibility = if (StripTool.Clipboard in tools) VISIBLE else GONE
+        toolMacros.visibility = if (StripTool.Macros in tools) VISIBLE else GONE
         toolUndo.visibility = if (StripTool.Undo in tools) VISIBLE else GONE
         statusText.visibility = if (idle && !show && !chips && (!undo || spoken) && !noted && tools.isEmpty() && fresh == null) VISIBLE else GONE
         privateMark.visibility = if (idle && !choosing && ime.feedback.privateFieldIcon && !ime.engine.learnsTyping) VISIBLE else GONE
