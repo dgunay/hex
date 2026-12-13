@@ -97,6 +97,16 @@ The fork's fixes to upstream's code are upstream now (see [Dropped because upstr
   suggestions; `HexKeyboard.noteDone` puts back the idle hint. Voice-only mode's bar keeps its own 1.2 s.
 - **Commit:** Android Keyboard: a dictation's note leaves the strip after 5 s or when you type.
 
+### Corrections to tap in fields that ask for no suggestions
+
+- **What:** in a field that asks for no suggestions (Instagram's message box, the Google app's search), the strip
+  offers the words your taps were near ("havjg": "having") as plain words to tap, as it does with Keyboard ›
+  Autocorrect off. Space still leaves the word as typed there. Upstream showed only completions of the letters typed,
+  so a typo had nothing to pick, though its comments say those fields keep their near words.
+- **How:** `KeyboardEngine.showSuggestions` waits for the pause in every word field but a URL one, not only fields that
+  correct; the strip after it offers a fix only where the field corrects.
+- **Commit:** Android Keyboard: a no-suggestion field's strip offers the near words (Instagram's "having").
+
 ### Fixes to this fork's own features
 
 These are listed with their features; the bugs aren't in upstream's code.

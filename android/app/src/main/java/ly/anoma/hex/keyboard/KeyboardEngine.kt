@@ -672,7 +672,9 @@ internal class KeyboardEngine(
         cancelChip()
         if (w != null && w.token.isNotEmpty()) {
             val token = w.token
-            val pause = correctingField && !w.standIn && canEndWord()
+            // A field that asked for no suggestions of its own pauses too: its near words come as plain words
+            // ("havjg": "having"), as the strip promises there, and only its fix is left out.
+            val pause = wordField && !exactField && !w.standIn && canEndWord()
             val typed = shown(Suggestion(token, Suggestion.Kind.Typed))
             // Labs › Keyboard › More suggestions: words past the three slots, a scroll away.
             val more = if (feedback.moreSuggestions) MORE_WORDS else 0
@@ -686,7 +688,7 @@ internal class KeyboardEngine(
             // A stand-in's strip already is the finished one: nothing there changes after the pause.
             // A field that asked for no suggestions of its own gets no fix: space leaves its words alone.
             // With Keyboard › Autocorrect off the near words still come, as plain words space never puts in.
-            val fixes = feedback.autocorrect
+            val fixes = feedback.autocorrect && correctingField
             fun full() = showWord(token, Suggestion.withEmoji(w.strip(fixes, nearWords = true, more = more).map {
                 if (it.kind == Suggestion.Kind.Fix && feedback.blocked(w.decoder.model.language, token, it.text))
                     Suggestion(it.text, Suggestion.Kind.Word) else it
