@@ -140,6 +140,8 @@ internal class KeyboardEngine(
     // A URL or web search field (FieldTyping.exact): no double-space period, text replacement or nearby letter, and
     // a picked word's space gives way to any joining mark ("github." and "github/").
     private var exactField = false
+    // A field for an email address (Labs › Keyboard › Your email addresses offers the saved ones there).
+    private var emailField = false
     // A field that keeps its own text (TYPE_NULL, a terminal's): nothing can be read back or edited as text, so
     // delete, the cursor and Enter go in as key events.
     private var keyEventEditor = false
@@ -323,6 +325,7 @@ internal class KeyboardEngine(
         wordField = field.words
         correctingField = field.corrects
         exactField = field.exact
+        emailField = field.email
         keyEventEditor = field.keyEvents
         learnsTyping = field.learns
         TypingLog.skipping = secure || !learnsTyping
@@ -788,7 +791,41 @@ internal class KeyboardEngine(
     /** Any other strip (next words, a swipe's, nothing): the next word's strip is laid out afresh. */
     private fun showStrip(slots: List<Suggestion>) {
         steady.forget(); stripToken = ""; held = emptyList()
-        surface?.suggestions(slots)
+        // Labs › Keyboard › Your email addresses: an email field's empty strip offers the saved addresses that what is
+        // typed there starts.
+        emailShown = if (slots.isEmpty()) emailMatches() else emptyList()
+        // A whole address typed that isn't saved yet: a chip asks to save it; nothing is saved without that tap.
+        emailOffer = if (slots.isEmpty()) emailToSave() else null
+        val offered = emailShown.map { Suggestion(it, Suggestion.Kind.Word) } +
+            listOfNotNull(emailOffer?.let { Suggestion(it, Suggestion.Kind.SaveEmail) })
+        surface?.suggestions(offered.ifEmpty { slots })
+    }
+    private var emailShown: List<String> = emptyList()
+    private var emailOffer: String? = null
+    /** The address before the cursor when it could join the saved list, in a field that lets Hex learn. */
+    private fun emailToSave(): String? {
+        if (!emailField || secure || keyEventEditor || !learnsTyping || !feedback.emailSuggestions || hasSelection()) return null
+        val token = EmailAddresses.token(before())
+        return token.takeIf { EmailAddresses.problem(it, feedback.emailAddresses) == null }
+    }
+    /** A tap on the Save chip: the address joins the list, and the strip shows again without the chip. */
+    private fun saveEmail(text: String): Boolean {
+        if (text != emailOffer || emailToSave() != text) return false
+        feedback.emailAddresses = feedback.emailAddresses + text
+        showStrip(emptyList())
+        return true
+    }
+    private fun emailMatches(): List<String> =
+        if (!emailField || secure || keyEventEditor || !feedback.emailSuggestions || hasSelection()) emptyList()
+        else EmailAddresses.matches(EmailAddresses.token(before()), feedback.emailAddresses)
+    /** A strip tap on a saved address: it takes the place of the part typed, with nothing after it. */
+    private fun pickEmail(text: String): Boolean {
+        if (text !in emailShown) return false
+        val token = EmailAddresses.token(before())
+        if (!text.startsWith(token, ignoreCase = true)) return false
+        edited(); clearSpaces(); resetTyping()
+        if (replace(token, text)) { showStrip(emptyList()); inputDone() }
+        return true
     }
     /** The current word's emoji when Labs › Keyboard › Emoji suggestions is on and the word names
      * one. The bundled list is read off the main thread the first time; once it is in memory this
@@ -1084,7 +1121,7 @@ internal class KeyboardEngine(
      * goes in with its space before that text rather than a tap that does nothing. */
     fun pickSuggestion(text: String) {
         logAfter { "pick ${TypingLog.q(text)}" }
-        if (pickShortcode(text)) return
+        if (pickShortcode(text) || saveEmail(text) || pickEmail(text)) return
         val w = word ?: return
         if (pickSwiped(text) || pickEarlier(text)) return
         edited()

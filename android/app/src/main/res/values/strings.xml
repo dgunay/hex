@@ -354,6 +354,17 @@
     <string name="macros_problem_too_long">Too long: up to 10,000 characters, and 60 for the name.</string>
     <string name="macros_problem_duplicate">You already have a macro with this text.</string>
     <string name="macros_problem_full">You have 100 macros. Remove one to add another.</string>
+    <string name="email_suggestions">Your email addresses</string>
+    <string name="email_suggestions_detail">In a field for an email address, the strip offers the addresses you save here, narrowing as you type. A tap types the whole address, and an address you type that isn\'t saved yet gets a Save chip; nothing is saved without that tap. Your password manager\'s suggestions show instead when it has any. Turning it off keeps them.</string>
+    <string name="email_addresses_list">Addresses</string>
+    <string name="email_addresses_intro">The strip offers these in fields that ask for an email address, in this order. They stay on this phone.</string>
+    <string name="email_addresses_hint">sam@example.com</string>
+    <string name="email_addresses_save">Save %1$s</string>
+    <string name="email_addresses_save_description">Save %1$s to your email addresses</string>
+    <string name="email_addresses_problem_blank">Write an address to add.</string>
+    <string name="email_addresses_problem_invalid">That doesn\'t look like an email address.</string>
+    <string name="email_addresses_problem_duplicate">You already have this address.</string>
+    <string name="email_addresses_problem_full">You have 20 addresses. Remove one to add another.</string>
     <string name="password_manager_suggestions">Password manager suggestions</string>
     <string name="password_manager_suggestions_detail">Show logins, codes and cards from your autofill service in the suggestion strip</string>
     <string name="voice_only_mode">Voice-only mode</string>

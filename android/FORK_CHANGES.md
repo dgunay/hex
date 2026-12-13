@@ -365,6 +365,22 @@ These are listed with their features; the bugs aren't in upstream's code.
 
 ## Pasting
 
+### Your email addresses (Labs)
+
+- **Switch:** Labs › Keyboard › Your email addresses (off). With it on, a row below it, Addresses, opens the list.
+- **What:** in a field the app marks as an email address's, the strip offers your saved addresses, narrowing to the
+  ones that start with what you've typed ("sam." leaves only "sam.work@…"), and a tap types the whole address in place
+  of what was typed. After a comma or semicolon (a To field's list) it offers them for the next address. Up to 20,
+  kept only in Hex's settings on the phone. A password manager's inline chips take the strip instead when it has any.
+- **Saving:** a whole address typed there that isn't saved yet gets a "Save sam@example.com" chip; a tap adds it to the
+  list. Nothing is saved without that tap (To fields hold other people's addresses), and no chip shows in a field that
+  asks not to be learned from (an incognito tab) or once the list is full.
+- **How:** `EmailAddresses` holds the rules; `FieldTyping.email` marks the field; `KeyboardEngine.showStrip` fills an
+  email field's empty strip from the list and `pickEmail` puts one in; `saveEmail` answers the Save chip
+  (`Suggestion.Kind.SaveEmail`). `EmailSettings.kt` is the list's page.
+- **Tests:** `EmailAddressesTest`, `KeyboardAuditFixesTest.anEmailFieldOffersTheSavedAddresses`,
+  `anEmailFieldAsksBeforeSavingATypedAddress`.
+
 ### Macros (Labs)
 
 - **Switch:** Labs › Keyboard › Macros (off). With it on, a row below it, Your macros, opens the list.

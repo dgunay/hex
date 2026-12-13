@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -80,9 +81,11 @@ internal fun MacroListPage(typing: TypingPreferences, revision: Int) {
     }
 }
 
-@Composable private fun Field(value: String, hint: String, singleLine: Boolean = true, change: (String) -> Unit) {
+@Composable internal fun Field(value: String, hint: String, singleLine: Boolean = true,
+                               options: KeyboardOptions = KeyboardOptions.Default, change: (String) -> Unit) {
     val ink = colorResource(R.color.ink)
     BasicTextField(value = value, onValueChange = change, singleLine = singleLine, maxLines = if (singleLine) 1 else 8,
+        keyboardOptions = options,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
         textStyle = TextStyle(color = ink, fontFamily = inter, fontSize = 16.sp), cursorBrush = SolidColor(ink),
         decorationBox = { field -> Box { if (value.isEmpty()) Label(hint, muted = true); field() } })
