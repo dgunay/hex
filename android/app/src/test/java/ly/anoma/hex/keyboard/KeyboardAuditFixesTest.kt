@@ -264,6 +264,55 @@ class KeyboardAuditFixesTest {
         assertEquals("undo after a spaced mark", "Teh", undone)
     }
 
+    // Labs › Keyboard › Your email addresses: an email field's strip offers the saved addresses that what is typed starts,
+    // and a tap puts in the whole address in place of what was typed.
+    @Test fun anEmailFieldOffersTheSavedAddresses() {
+        val email = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        val h = Harness(fieldType = email)
+        h.prefs.emailSuggestions = true
+        h.prefs.emailAddresses = listOf("sam@example.com", "sam.work@example.org", "pat@example.net")
+        h.engine.type("s")
+        val shown = h.surface.lastShown.mapNotNull { it?.text }
+        assertTrue(shown.toString(), "sam@example.com" in shown && "sam.work@example.org" in shown && "pat@example.net" !in shown)
+        h.engine.type("a"); h.engine.type("m"); h.engine.type(".")
+        assertEquals(listOf("sam.work@example.org"), h.surface.lastShown.mapNotNull { it?.text })
+        h.engine.pickSuggestion("sam.work@example.org")
+        assertEquals("sam.work@example.org", h.editor.text.toString())
+        // Off, or in a field that isn't for an address, the strip offers none of them.
+        val off = Harness(fieldType = email)
+        off.prefs.emailAddresses = listOf("sam@example.com")
+        off.engine.type("s")
+        assertTrue(off.surface.lastShown.none { it?.text == "sam@example.com" })
+        val text = Harness()
+        text.prefs.emailSuggestions = true; text.prefs.emailAddresses = listOf("sam@example.com")
+        text.engine.type("1")
+        assertTrue(text.surface.lastShown.none { it?.text == "sam@example.com" })
+    }
+
+    @Test fun anEmailFieldAsksBeforeSavingATypedAddress() {
+        val email = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        val h = Harness(fieldType = email)
+        h.prefs.emailSuggestions = true
+        h.prefs.emailAddresses = listOf("pat@example.net")
+        "sam@example.com".forEach { h.engine.type(it.toString()) }
+        val offer = h.surface.lastShown.filterNotNull().single { it.kind == Suggestion.Kind.SaveEmail }
+        assertEquals("sam@example.com", offer.text)
+        // Typing it saved nothing; the tap saves it, leaves the text as typed and drops the chip.
+        assertEquals(listOf("pat@example.net"), h.prefs.emailAddresses)
+        h.engine.pickSuggestion(offer.text)
+        assertEquals(listOf("pat@example.net", "sam@example.com"), h.prefs.emailAddresses)
+        assertEquals("sam@example.com", h.editor.text.toString())
+        assertTrue(h.surface.lastShown.none { it?.kind == Suggestion.Kind.SaveEmail })
+        // Not an address yet, or the lab off: no chip.
+        val partial = Harness(fieldType = email)
+        partial.prefs.emailSuggestions = true
+        "sam@exa".forEach { partial.engine.type(it.toString()) }
+        assertTrue(partial.surface.lastShown.none { it?.kind == Suggestion.Kind.SaveEmail })
+        val off = Harness(fieldType = email)
+        "sam@example.com".forEach { off.engine.type(it.toString()) }
+        assertTrue(off.surface.lastShown.none { it?.kind == Suggestion.Kind.SaveEmail })
+    }
+
     @Test fun optimisticSelectionCollapseFixesDoubleDeleteAndAutocorrectBeforeHostEcho() {
         // 1. Select "world" in "Hello world", press Delete twice BEFORE onUpdateSelection arrives.
         val del = Harness("Hello world", selStart = 6, selEnd = 11)

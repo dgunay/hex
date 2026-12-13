@@ -75,9 +75,9 @@ private enum class Page(val title: Int) {
     Feedback(R.string.feedback_send_feedback), Diagnostics(R.string.diagnostics),
     Replacements(R.string.words_replacements), WordsFile(R.string.words_file), KeyColors(R.string.key_color),
     HoldDelays(R.string.hold_delay), Holds(R.string.hold_space), Sounds(R.string.dictation_sound),
-    HardwareShortcuts(R.string.hardware_shortcut), Macros(R.string.macros);
+    HardwareShortcuts(R.string.hardware_shortcut), Macros(R.string.macros), EmailAddresses(R.string.email_addresses_list);
     val parent get() = when (this) {
-        Diagnostics, KeyColors, HoldDelays, Holds, Sounds, HardwareShortcuts, Macros -> Labs
+        Diagnostics, KeyColors, HoldDelays, Holds, Sounds, HardwareShortcuts, Macros, EmailAddresses -> Labs
         Language, Styles, Replacements, WordsFile -> Dictation
         Layout, Height -> Keyboard
         Policy, Licences -> Privacy
@@ -222,6 +222,8 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val clipboardKeys = remember(revision) { typing.clipboardKeys }
     val macros = remember(revision) { typing.macros }
     val macroCount = remember(revision) { typing.macroList.size }
+    val emailSuggestions = remember(revision) { typing.emailSuggestions }
+    val emailCount = remember(revision) { typing.emailAddresses.size }
     val smartQuotes = remember(revision) { typing.smartQuotes }
     val swipeDeleteLetters = remember(revision) { typing.swipeDeleteLetters }
     val holdSpace = remember(revision) { typing.holdSpace }
@@ -546,6 +548,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                     Page.Diagnostics -> if (BuildConfig.DIAGNOSTICS) DiagnosticsPage()
                     Page.Replacements -> WordReplacementsPage(speech, words, revision)
                     Page.Macros -> MacroListPage(typing, revision)
+                    Page.EmailAddresses -> EmailAddressesPage(typing, revision)
                     Page.WordsFile -> WordsFilePage(speech, words, revision)
                     Page.Labs -> {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -871,6 +874,15 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                     Rule()
                                     Entry(stringResource(R.string.macros_list), value = macroCount.toString(),
                                         action = { open(Page.Macros) })
+                                }
+                                Rule()
+                                // Labs › Keyboard › Your email addresses: off keeps the list, as Macros does.
+                                Toggle(stringResource(R.string.email_suggestions), stringResource(R.string.email_suggestions_detail),
+                                    emailSuggestions, noteLines = Int.MAX_VALUE) { typing.emailSuggestions = it }
+                                if (emailSuggestions) {
+                                    Rule()
+                                    Entry(stringResource(R.string.email_addresses_list), value = emailCount.toString(),
+                                        action = { open(Page.EmailAddresses) })
                                 }
                                 Rule()
                                 Toggle(stringResource(R.string.password_manager_suggestions),

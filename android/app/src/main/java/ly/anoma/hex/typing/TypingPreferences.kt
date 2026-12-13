@@ -267,12 +267,21 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var clipboardHistory: Boolean
         get() = prefs.getBoolean(CLIPBOARD_HISTORY, false)
         set(value) { prefs.edit().putBoolean(CLIPBOARD_HISTORY, value).apply() }
-    /** Labs › Keyboard › Macros: saved texts pasted from the strip's Macros tool (with Keyboard tools) or the Hex menu
-     * ([ly.anoma.hex.keyboard.Macros]). Off by default; off, the list stays saved but nothing shows it in the keyboard. */
     /** Labs › Keyboard › Space after a comma: a comma, ?, ! or : typed right after a word puts a space after itself. */
     var wordMarkSpace: Boolean
         get() = prefs.getBoolean(WORD_MARK_SPACE, false)
         set(value) { prefs.edit().putBoolean(WORD_MARK_SPACE, value).apply() }
+    /** Labs › Keyboard › Your email addresses: in a field the app marks as an email address's, the strip offers the
+     * saved addresses that what is typed starts ([ly.anoma.hex.keyboard.EmailAddresses]). Off by default; off, the
+     * list stays saved but nothing shows it in the keyboard. */
+    var emailSuggestions: Boolean
+        get() = prefs.getBoolean(EMAIL_SUGGESTIONS, false)
+        set(value) { prefs.edit().putBoolean(EMAIL_SUGGESTIONS, value).apply() }
+    var emailAddresses: List<String>
+        get() = ly.anoma.hex.keyboard.EmailAddresses.decode(prefs.getString(EMAIL_ADDRESSES, null))
+        set(value) { prefs.edit().putString(EMAIL_ADDRESSES, ly.anoma.hex.keyboard.EmailAddresses.encode(value)).apply() }
+    /** Labs › Keyboard › Macros: saved texts pasted from the strip's Macros tool (with Keyboard tools) or the Hex menu
+     * ([ly.anoma.hex.keyboard.Macros]). Off by default; off, the list stays saved but nothing shows it in the keyboard. */
     var macros: Boolean
         get() = prefs.getBoolean(MACROS, false)
         set(value) { prefs.edit().putBoolean(MACROS, value).apply() }
@@ -499,6 +508,8 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val CLIPBOARD_KEYS = "clipboardKeys"
         const val MACROS = "macros"
         const val WORD_MARK_SPACE = "wordMarkSpace"
+        const val EMAIL_SUGGESTIONS = "emailSuggestions"
+        const val EMAIL_ADDRESSES = "emailAddresses"
         const val MACRO_LIST = "macroList"
         const val VOICE_ONLY = "voiceOnly"
         const val VOICE_BAR_FROM_MENU = "voiceBarFromMenu"
