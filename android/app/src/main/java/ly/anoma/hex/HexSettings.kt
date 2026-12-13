@@ -227,6 +227,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val holdSpace = remember(revision) { typing.holdSpace }
     val marksTakeFixSpace = remember(revision) { typing.marksTakeFixSpace }
     val marksKeepSpace = remember(revision) { typing.marksKeepSpace }
+    val wordMarkSpace = remember(revision) { typing.wordMarkSpace }
     val holdClick = remember(revision) { typing.holdClick }
     val slideTicks = remember(revision) { typing.slideTicks }
     val closingQuoteTakesSpace = remember(revision) { typing.closingQuoteTakesSpace }
@@ -752,6 +753,9 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 Rule()
                                 Toggle(stringResource(R.string.marks_keep_space), stringResource(R.string.marks_keep_space_detail),
                                     marksKeepSpace) { typing.marksKeepSpace = it }
+                                Rule()
+                                Toggle(stringResource(R.string.word_mark_space), stringResource(R.string.word_mark_space_detail),
+                                    wordMarkSpace) { typing.wordMarkSpace = it }
                                 Rule()
                                 Toggle(stringResource(R.string.hold_click), stringResource(R.string.hold_click_detail),
                                     holdClick) { typing.holdClick = it }

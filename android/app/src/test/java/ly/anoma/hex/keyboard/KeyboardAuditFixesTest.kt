@@ -236,6 +236,34 @@ class KeyboardAuditFixesTest {
         assertEquals("The ", c.editor.text.toString())
     }
 
+    // Labs › Keyboard › Space after a comma ("busy," then "w" gave "busy,w" in a typing log).
+    @Test fun spaceAfterACommaTypedOnAWord() {
+        fun h() = Harness().also { it.prefs.wordMarkSpace = true }
+        val a = h(); a.tap("busy"); a.engine.type(","); a.tap("what")
+        assertEquals("Busy, what", a.editor.text.toString())
+        // A space typed out of habit is skipped.
+        val b = h(); b.tap("busy"); b.engine.type(","); b.engine.space(); b.tap("what")
+        assertEquals("Busy, what", b.editor.text.toString())
+        // The mark that corrects a word gets its space too, and Backspace takes back the correction with both, as it
+        // takes the mark alone with the lab off: the word as typed, to go on with.
+        val c = h(); c.tap("teh"); c.engine.type(",")
+        assertEquals("The, ", c.editor.text.toString())
+        c.engine.delete()
+        val undone = c.editor.text.toString()
+        // Another clause mark goes against the first, the space after it; a digit or "/" takes the space back.
+        val d = h(); d.tap("up"); d.engine.type("?"); d.engine.type("!")
+        assertEquals("Up?!", d.editor.text.toString())
+        val e = h(); e.tap("http"); e.engine.type(":"); e.engine.type("/"); e.engine.type("/")
+        assertEquals("Http://", e.editor.text.toString())
+        // Never after a digit.
+        val f = h(); f.engine.type("1"); f.engine.type(","); f.engine.type("0")
+        assertEquals("1,0", f.editor.text.toString())
+        // Off, a mark goes against the word with no space after it.
+        val g = Harness(); g.tap("busy"); g.engine.type(",")
+        assertEquals("Busy,", g.editor.text.toString())
+        assertEquals("undo after a spaced mark", "Teh", undone)
+    }
+
     @Test fun optimisticSelectionCollapseFixesDoubleDeleteAndAutocorrectBeforeHostEcho() {
         // 1. Select "world" in "Hello world", press Delete twice BEFORE onUpdateSelection arrives.
         val del = Harness("Hello world", selStart = 6, selEnd = 11)

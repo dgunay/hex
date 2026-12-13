@@ -586,7 +586,10 @@ internal class KeyboardEngine(
         endComposing()
         cancelChip(); word?.reset(); undo = null; expectedCaret = -1; pendingCarets.clear(); prefix = ""; kept.drop()
     }
-    private fun clearSpaces() { apostropheAnchor = null; spaceAnchor = null; pickedAnchor = null; fixedAnchor = null; heldAnchor = null; swipeAnchor = null }
+    // Labs › Keyboard › Space after a comma: where the space it put after a mark ends, so a digit or joining mark typed
+    // next takes it back. [pickedAnchor] is set there too: a space typed next is skipped, and a clause mark moves it on.
+    private var markAnchor: String? = null
+    private fun clearSpaces() { markAnchor = null; apostropheAnchor = null; spaceAnchor = null; pickedAnchor = null; fixedAnchor = null; heldAnchor = null; swipeAnchor = null }
 
     // Labs › Keyboard › Adaptive touch while it is on: the word reads your own key centres once it has them.
     private var adaptive: AdaptiveTouch? = null
@@ -1303,6 +1306,11 @@ internal class KeyboardEngine(
                 showStrip(emptyList()); inputDone(); return
             }
         }
+        // Labs › Keyboard › Space after a comma: a digit or a joining mark goes against the mark, without its space.
+        if (value.length == 1 && sameAnchor(markAnchor, b) && b.endsWith(" ") && SpaceRules.takesMarkSpace(value[0])) {
+            clearSpaces()
+            if (replace(" ", value)) { resetTyping(); showPredictions(advanceBefore(b, 1, value)); inputDone(); return }
+        }
         // Anything that starts another word puts a held space in first; marks go against the word.
         val afterSwipe = sameAnchor(swipeAnchor, b)
         val text = if (value.any { it in SpaceRules.JOINERS || it.isWhitespace() }) b else takeHeldSpace(b)
@@ -1321,14 +1329,17 @@ internal class KeyboardEngine(
                 val lang = w.decoder.model.language
                 val speed = w.speed
                 val fix = w.finish(value[0], commit = ::smartWord) { orig, repl -> feedback.blocked(lang, orig, repl) }
-                if (fix != null && replace(fix.original, fix.replacement + value)) {
+                val spaced = value + markSpace(value, fix?.replacement.orEmpty())
+                if (fix != null && replace(fix.original, fix.replacement + spaced)) {
                     cancelChip()
                     val caretBase = if (expectedCaret >= 0) expectedCaret else selStart
                     teachEnd(text, fix)
                     w.reset()
-                    undo = Undo(lang, fix.original, fix.replacement, speed, trailing = value).also(::rememberFix)
-                    if (caretBase >= 0) recordExpectedCaret(caretBase + fix.replacement.length + value.length - fix.original.length)
-                    showPredictions(advanceBefore(text, fix.original.length, fix.replacement + value))
+                    undo = Undo(lang, fix.original, fix.replacement, speed, trailing = spaced).also(::rememberFix)
+                    if (caretBase >= 0) recordExpectedCaret(caretBase + fix.replacement.length + spaced.length - fix.original.length)
+                    val after = advanceBefore(text, fix.original.length, fix.replacement + spaced)
+                    if (spaced != value) markSpaced(after)
+                    showPredictions(after)
                     if (feedback.keyboardTools) surface?.toolsChanged()
                     inputDone()
                     return
@@ -1339,10 +1350,18 @@ internal class KeyboardEngine(
         if (value.length == 1 && !value[0].isLetter()) teachEnd(text) else adaptive?.forget()
         if (mark) learnKept(b)
         resetTyping()
-        val ok = commitToTarget(value)
-        if (!showShortcode()) showPredictions(if (w != null && ok) advanceBefore(text, 0, value) else null)
+        val spaced = value + if (value.length == 1 && w != null && pad == null && !afterSwipe) markSpace(value, text) else ""
+        val ok = commitToTarget(spaced)
+        if (ok && spaced != value) markSpaced(advanceBefore(text, 0, spaced))
+        if (!showShortcode()) showPredictions(if (w != null && ok) advanceBefore(text, 0, spaced) else null)
         inputDone()
     }
+    /** Labs › Keyboard › Space after a comma: the space to type after [value] when it goes right after a word that
+     * [before] ends with, in a field of plain text that isn't a URL's; else "". */
+    private fun markSpace(value: String, before: String): String =
+        if (feedback.wordMarkSpace && value.length == 1 && !exactField && plainTextField() &&
+            SpaceRules.wordMarkSpaces(value[0], before, target.after(1))) " " else ""
+    private fun markSpaced(after: String) { pickedAnchor = after; markAnchor = after }
     /** The next key after an apostrophe took a picked word's space ([apostropheAnchor]): a letter that can't go on a
      * contraction or possessive ([SpaceRules.APOSTROPHE_ENDINGS]) shows it was an opening quote, so the space comes
      * back before it ("NYC 'quote"). Anything else leaves it joined. */
