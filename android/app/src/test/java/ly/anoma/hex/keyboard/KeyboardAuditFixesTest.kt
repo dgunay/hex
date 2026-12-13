@@ -181,6 +181,7 @@ class KeyboardAuditFixesTest {
         selEnd: Int = initial.length,
         var lang: Spoken = Spoken.English,
         val adaptive: AdaptiveTouch? = null,
+        val fieldType: Int = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE,
     ) {
         val prefs = TypingPreferences(MemoryPrefs())
         val editor = FakeEditor(initial, selStart, selEnd)
@@ -199,7 +200,7 @@ class KeyboardAuditFixesTest {
         ).also {
             it.surface = surface
             val info = EditorInfo().apply {
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                inputType = fieldType
                 initialSelStart = selStart
                 initialSelEnd = selEnd
             }
@@ -216,6 +217,23 @@ class KeyboardAuditFixesTest {
                 now += 80
             }
         }
+    }
+
+    // Instagram's message box asks for no suggestions (TEXT|NO_SUGGESTIONS|…): space leaves "teh" as typed there, but
+    // the strip still offers "the" to tap, as a plain word. It offered only completions, so a typo had nothing to pick.
+    @Test fun aNoSuggestionFieldStillOffersTheNearWords() {
+        val h = Harness(fieldType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+        h.tap("teh")
+        assertTrue(h.surface.lastShown.toString(), h.surface.lastShown.any { it?.text == "the" && it.kind == Suggestion.Kind.Word })
+        assertTrue(h.surface.lastShown.none { it?.kind == Suggestion.Kind.Fix })
+        h.engine.space()
+        assertEquals("teh ", h.editor.text.toString())
+        // A field that corrects offers it as the fix, and space puts it in (with the sentence's capital).
+        val c = Harness()
+        c.tap("teh")
+        assertTrue(c.surface.lastShown.toString(), c.surface.lastShown.any { it?.text == "The" && it.kind == Suggestion.Kind.Fix })
+        c.engine.space()
+        assertEquals("The ", c.editor.text.toString())
     }
 
     @Test fun optimisticSelectionCollapseFixesDoubleDeleteAndAutocorrectBeforeHostEcho() {
