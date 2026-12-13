@@ -31,6 +31,19 @@ internal object SpaceRules {
      * punctuation on ("here" picked, then "," gives "here, "): a clause mark outside a URL field, which keeps joining. */
     fun movesPickedSpace(mark: Char, url: Boolean) = !url && mark in CLAUSE_MARKS
 
+    /** The marks Labs › Keyboard › Space after a comma puts a space after, when one is typed right after a word. */
+    const val WORD_MARKS = ",?!:"
+
+    /** Whether [mark], typed right after [before], puts a space after itself with Labs › Keyboard › Space after a comma
+     * on: one of [WORD_MARKS] against a letter ("busy," gives "busy, "), never after a digit ("1,000", "10:30"), and not
+     * when the text after the cursor already starts with a space or a mark. */
+    fun wordMarkSpaces(mark: Char, before: String, after: String?) =
+        mark in WORD_MARKS && before.lastOrNull()?.isLetter() == true && !separates(after)
+
+    /** Whether [next], typed right after the space [wordMarkSpaces] put in, takes it back: a digit or a mark that
+     * joins ("http:/", "Hi,\""), while a letter starts the next word after it. Clause marks move it on themselves. */
+    fun takesMarkSpace(next: Char) = next.isDigit() || (next in JOINERS && next !in CLAUSE_MARKS)
+
     /** How much text before the cursor Labs › Keyboard › Closing quotes take the space reads for its paragraph. */
     const val QUOTE_LOOKBACK = 1000
 

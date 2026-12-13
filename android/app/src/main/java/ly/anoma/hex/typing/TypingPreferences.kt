@@ -259,6 +259,10 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         set(value) { prefs.edit().putBoolean(CLIPBOARD_HISTORY, value).apply() }
     /** Labs › Keyboard › Macros: saved texts pasted from the strip's Macros tool (with Keyboard tools) or the Hex menu
      * ([ly.anoma.hex.keyboard.Macros]). Off by default; off, the list stays saved but nothing shows it in the keyboard. */
+    /** Labs › Keyboard › Space after a comma: a comma, ?, ! or : typed right after a word puts a space after itself. */
+    var wordMarkSpace: Boolean
+        get() = prefs.getBoolean(WORD_MARK_SPACE, false)
+        set(value) { prefs.edit().putBoolean(WORD_MARK_SPACE, value).apply() }
     var macros: Boolean
         get() = prefs.getBoolean(MACROS, false)
         set(value) { prefs.edit().putBoolean(MACROS, value).apply() }
@@ -458,6 +462,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val CLIPBOARD_HISTORY = "clipboardHistory"
         const val OFFER_COPIED = "offerCopied"
         const val MACROS = "macros"
+        const val WORD_MARK_SPACE = "wordMarkSpace"
         const val MACRO_LIST = "macroList"
         const val VOICE_ONLY = "voiceOnly"
         const val VOICE_BAR_FROM_MENU = "voiceBarFromMenu"

@@ -84,6 +84,19 @@ Each setting's commits still use the names it had when it was added. Commit hash
   - `ad40800a` Android Keyboard: Shift's keys follow a recased word's case (Labs)
   - Android Keyboard: Shift recases a word with the cursor inside it (Labs)
 
+### Space after a comma (Labs)
+
+- **What:** Labs › Keyboard › Space after a comma, off by default. A comma, ?, ! or : typed right after a word puts a
+  space after itself ("busy," then "what" gives "busy, what"), as a picked word does, including when the mark also
+  corrects the word. A space you type next is skipped, another clause mark goes against the first ("up?!"), and a
+  digit or joining mark takes the space back ("http://"). Never after a digit ("1,000", "10:30"), in a URL field, or
+  where the text after the cursor already starts with a space or mark. Upstream's Space after punctuation only moves a
+  space a pick or correction typed.
+- **How:** `KeyboardEngine.markSpace` adds the space where a mark ends a word (typed as is, or finishing an
+  autocorrection, whose undo takes it too); `markSpaced` sets `pickedAnchor` there, so space and clause marks treat
+  it as a pick's, and `markAnchor` for `SpaceRules.takesMarkSpace`. `SpaceRules.wordMarkSpaces` decides when.
+- **Commit:** Android Keyboard: Space after a comma typed on a word (Labs).
+
 ## Fixes
 
 The fork's fixes to upstream's code are upstream now (see [Dropped because upstream built it](#dropped-because-upstream-built-it)).
