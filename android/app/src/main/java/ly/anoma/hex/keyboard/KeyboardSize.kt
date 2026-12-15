@@ -79,6 +79,31 @@ internal enum class HoldDelay(val key: String, val millis: kotlin.Long) {
     }
 }
 
+/** Labs › Keyboard › Keyboard width: on a wide screen (an unfolded foldable, a tablet, a phone turned) the keys keep a
+ * phone's width, centred, and the keyboard's colour fills the sides. Full is the whole width, as always: the lab off.
+ * [dp] is the keys' width; a screen narrower than [WIDE] dp, or than the width itself, keeps the whole width. A Galaxy
+ * Z Flip6's keyboard is 411 dp wide. Saved by [key]. */
+internal enum class KeyboardWidth(val key: String, val dp: Float) {
+    Full("full", 0f),
+    Narrow("narrow", 360f),
+    Phone("phone", 411f),
+    Wide("wide", 480f),
+    Wider("wider", 560f);
+
+    /** The space to leave on each side of the keys, in px, in a keyboard [available] px wide. */
+    fun side(available: Int, density: Float): Int {
+        if (this == Full || available <= 0) return 0
+        val wide = available / density
+        if (wide < WIDE || wide <= dp) return 0
+        return ((available - dp * density) / 2).toInt().coerceAtLeast(0)
+    }
+
+    companion object {
+        const val WIDE = 600f
+        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: Full
+    }
+}
+
 /** The rows one keyboard view was built with: this screen's ([KeyRows]) with their step at [share] of it (Settings ›
  * Keyboard › Height's step, or Labs › Keyboard › Custom height's percent). */
 internal class KeySize private constructor(val share: Float, val rows: RowSize) {

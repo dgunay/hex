@@ -51,6 +51,7 @@ import ly.anoma.hex.keyboard.ClipboardHistory
 import ly.anoma.hex.keyboard.hexClip
 import ly.anoma.hex.keyboard.VoiceOnly
 import ly.anoma.hex.keyboard.HoldDelay
+import ly.anoma.hex.keyboard.KeyboardWidth
 import ly.anoma.hex.keyboard.HoldSpace
 import ly.anoma.hex.keyboard.KeyboardHeight
 import ly.anoma.hex.speech.*
@@ -74,10 +75,10 @@ private enum class Page(val title: Int) {
     Policy(R.string.settings_privacy_policy), Licences(R.string.settings_licences), Licence(R.string.settings_licences),
     Feedback(R.string.feedback_send_feedback), Diagnostics(R.string.diagnostics),
     Replacements(R.string.words_replacements), WordsFile(R.string.words_file), KeyColors(R.string.key_color),
-    HoldDelays(R.string.hold_delay), Holds(R.string.hold_space), Sounds(R.string.dictation_sound), Macros(R.string.macros),
+    HoldDelays(R.string.hold_delay), Holds(R.string.hold_space), Sounds(R.string.dictation_sound), Macros(R.string.macros), Widths(R.string.keyboard_width),
     EmailAddresses(R.string.email_addresses_list);
     val parent get() = when (this) {
-        Diagnostics, KeyColors, HoldDelays, Holds, Sounds, Macros, EmailAddresses -> Labs
+        Diagnostics, KeyColors, HoldDelays, Holds, Sounds, Macros, EmailAddresses, Widths -> Labs
         Language, Styles, Replacements, WordsFile -> Dictation
         Layout, Height -> Keyboard
         Policy, Licences -> Privacy
@@ -103,6 +104,15 @@ internal val KeyboardHeight.label get() = when (this) {
     KeyboardHeight.MidTall -> R.string.keyboard_height_mid_tall
     KeyboardHeight.Tall -> R.string.keyboard_height_tall
     KeyboardHeight.ExtraTall -> R.string.keyboard_height_extra_tall
+}
+
+/** A Labs › Keyboard › Hold delay step's name. */
+internal val KeyboardWidth.label get() = when (this) {
+    KeyboardWidth.Full -> R.string.keyboard_width_full
+    KeyboardWidth.Narrow -> R.string.keyboard_width_narrow
+    KeyboardWidth.Phone -> R.string.keyboard_width_phone
+    KeyboardWidth.Wide -> R.string.keyboard_width_wide
+    KeyboardWidth.Wider -> R.string.keyboard_width_wider
 }
 
 /** A Labs › Keyboard › Hold delay step's name. */
@@ -279,6 +289,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val keyColor = remember(revision) { typing.keyColor }
     val hardwareKeyboard = remember(revision) { typing.hardwareKeyboard }
     val holdDelay = remember(revision) { typing.holdDelay }
+    val keyboardWidth = remember(revision) { typing.keyboardWidth }
     val testOnHome = remember(revision) { typing.testKeyboardOnHome }
     // A hidden field or leaving Labs shows the saved line again, never an unsaved draft.
     LaunchedEffect(page, signature) { if (page != Page.Labs || !signature) signatureDraft = speech.signatureText }
@@ -742,6 +753,10 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 Rule()
                                 DeleteWordsRows(typing, revision)
                                 Rule()
+                                // Labs › Keyboard › Keyboard width: Full is the whole width, as always, so it is the lab off.
+                                Entry(stringResource(R.string.keyboard_width), stringResource(R.string.keyboard_width_detail),
+                                    value = stringResource(keyboardWidth.label), action = { open(Page.Widths) })
+                                Rule()
                                 // Labs › Keyboard › Hold delay: Default is today's timing, so it is the lab off.
                                 Entry(stringResource(R.string.hold_delay), stringResource(R.string.hold_delay_detail),
                                     value = if (holdDelay == HoldDelay.Custom) stringResource(R.string.hold_delay_millis, typing.holdKeysMillis)
@@ -969,6 +984,13 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                         }
                     }
                     Page.HoldDelays -> HoldDelayPage(typing, revision, holdDelay) { open(Page.Labs) }
+                    Page.Widths -> Card {
+                        KeyboardWidth.entries.forEachIndexed { i, it ->
+                            if (i != 0) Rule()
+                            Entry(stringResource(it.label), if (it == KeyboardWidth.Full) null else stringResource(R.string.keyboard_width_dp, it.dp.toInt()),
+                                value = if (it == keyboardWidth) "✓" else "", action = { typing.keyboardWidth = it; open(Page.Labs) })
+                        }
+                    }
                     Page.Holds -> Card {
                         HoldSpace.entries.forEachIndexed { i, it ->
                             if (i != 0) Rule()

@@ -221,6 +221,14 @@
     <string name="hold_space_cursor_detail_choice">按住时按键变成触控板。在 Hex 菜单中切换语言</string>
     <string name="hold_space_dictation">听写</string>
     <string name="hold_space_dictation_detail">按住时 Hex 开始聆听，松开即写入</string>
+    <string name="keyboard_width">键盘宽度</string>
+    <string name="keyboard_width_detail">在宽屏上（展开的折叠屏、平板、横屏手机），按键保持手机的宽度并居中</string>
+    <string name="keyboard_width_full">全宽</string>
+    <string name="keyboard_width_narrow">窄</string>
+    <string name="keyboard_width_phone">手机</string>
+    <string name="keyboard_width_wide">宽</string>
+    <string name="keyboard_width_wider">更宽</string>
+    <string name="keyboard_width_dp">宽 %d dp</string>
     <string name="hold_delay">长按延迟</string>
     <string name="hold_delay_detail">按住按键多久后显示重音字母和符号，或触发空格键的长按操作</string>
     <string name="hold_delay_very_short">很短</string>
