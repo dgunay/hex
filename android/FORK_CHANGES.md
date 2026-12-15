@@ -97,6 +97,16 @@ Each setting's commits still use the names it had when it was added. Commit hash
   it as a pick's, and `markAnchor` for `SpaceRules.takesMarkSpace`. `SpaceRules.wordMarkSpaces` decides when.
 - **Commit:** Android Keyboard: Space after a comma typed on a word (Labs).
 
+### Keyboard width (Labs)
+
+- **Switch:** Labs › Keyboard › Keyboard width: Full width (off), Narrow 360 dp, Phone 411 dp, Wide 480 dp, Wider 560 dp.
+- **What:** on a wide screen (600 dp or more: an opened foldable, a tablet, a phone turned) the keys, strip and menus
+  keep the chosen width, centred, and the keyboard's colour fills the sides. A phone's screen and a foldable's cover
+  screen keep the whole width at every choice. Phone matches a Galaxy Z Flip6's keyboard, so keys keep that size.
+- **How:** `KeyboardWidth.side` gives the space beside the keys; `KeyboardView.onMeasure` adds it to the insets'
+  padding. The emoji grid counts its columns from the keys' width rather than the screen's.
+- **Tests:** `KeyboardWidthTest`. Checked on the emulator at a Fold's inner screen (1968x2184 at 340 dpi).
+
 ## Fixes
 
 The fork's fixes to upstream's code are upstream now (see [Dropped because upstream built it](#dropped-because-upstream-built-it)).

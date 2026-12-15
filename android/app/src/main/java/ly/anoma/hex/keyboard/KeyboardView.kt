@@ -45,8 +45,9 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         // above it. Where the window already ends above the navigation bar (Android 12) it is 0.
         setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            if (paddingLeft != bars.left || paddingRight != bars.right || paddingBottom != bars.bottom) {
-                setPadding(bars.left, 0, bars.right, bars.bottom)
+            if (barLeft != bars.left || barRight != bars.right || paddingBottom != bars.bottom) {
+                barLeft = bars.left; barRight = bars.right
+                setPadding(bars.left + side, 0, bars.right + side, bars.bottom)
                 // Insets can arrive inside the layout pass that sized the window without them (a new view after
                 // a rotation): measure again after it, or the window keeps that height and clips the bottom row.
                 post { requestLayout() }
@@ -68,6 +69,17 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         addView(menu, LayoutParams(-1, keys.menuHeight))
         status(SpeechPhase.Idle, if (compact) ime.feedback.hardwareShortcut.hint(context)
             else context.getString(R.string.keyboard_hint_hold))
+    }
+
+    // The system bars' share of each side, and Labs › Keyboard › Keyboard width's space beside the keys on a wide screen.
+    private var barLeft = 0
+    private var barRight = 0
+    private var side = 0
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val available = MeasureSpec.getSize(widthMeasureSpec) - barLeft - barRight
+        val next = if (compact) 0 else ime.feedback.keyboardWidth.side(available, resources.displayMetrics.density)
+        if (next != side) { side = next; setPadding(barLeft + side, 0, barRight + side, paddingBottom) }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     /** Whether these keys are still the size Settings asks for: a new height needs a new view. */

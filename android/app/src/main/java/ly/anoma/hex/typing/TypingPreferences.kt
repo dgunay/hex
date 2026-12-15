@@ -393,6 +393,10 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         set(value) { prefs.edit().putInt(CUSTOM_HEIGHT_PERCENT, CustomHeight.clamp(value)).apply() }
     /** The rows' step as a share of Normal's: [height]'s, or the slider's with the lab on. */
     val heightShare: Float get() = if (customHeight) customHeightPercent / 100f else height.share
+    /** Labs › Keyboard › Keyboard width: Full (the whole width, as always) until another width is chosen. */
+    var keyboardWidth: ly.anoma.hex.keyboard.KeyboardWidth
+        get() = ly.anoma.hex.keyboard.KeyboardWidth.of(prefs.all[KEYBOARD_WIDTH] as? String)
+        set(value) { prefs.edit().putString(KEYBOARD_WIDTH, value.key).apply() }
     /** Labs › Keyboard › Hold delay: Default (today's timing) until another step is chosen. */
     var holdDelay: HoldDelay
         // This fork's own Hold delay saved milliseconds under the same key: that reads as Default, not a crash.
@@ -519,6 +523,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val CUSTOM_HEIGHT_PERCENT = "customKeyboardHeightPercent"
         const val HOLD_DELAY = "holdDelay"
         const val HOLD_DELAY_CUSTOM = "holdDelayCustom"
+        const val KEYBOARD_WIDTH = "keyboardWidth"
         const val HEX_KEY_LEFT = "hexKeyLeft"
         const val PRIVATE_FIELD_ICON = "privateFieldIcon"
         const val HOLD_SPACE = "holdSpace"

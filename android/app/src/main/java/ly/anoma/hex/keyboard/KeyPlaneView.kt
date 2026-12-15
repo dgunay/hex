@@ -844,10 +844,12 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
             // Square cells about Gboard's size: nine across in portrait, more when turned. The picker sizes its rows
             // from what its grid has left after two category titles.
             val cell = if (landscape) KeyboardMetrics.EMOJI_CELL_LANDSCAPE else KeyboardMetrics.EMOJI_CELL
-            val columns = maxOf(9, (resources.displayMetrics.widthPixels / (cell * density)).toInt())
+            // The keys' own width, which Labs › Keyboard › Keyboard width can make narrower than the screen.
+            val across = width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+            val columns = maxOf(9, (across / (cell * density)).toInt())
             p.emojiGridColumns = columns
             p.emojiGridRows = ((gridHeight - (KeyboardMetrics.EMOJI_HEADER + 2 * KeyboardMetrics.EMOJI_TITLE) * density) /
-                (resources.displayMetrics.widthPixels.toFloat() / columns)).coerceAtLeast(1f)
+                (across.toFloat() / columns)).coerceAtLeast(1f)
             p.layoutParams.height = gridHeight; p.requestLayout(); pickerSized = gridHeight
         }
         rows.visibility = GONE; bottom.visibility = GONE
