@@ -211,6 +211,8 @@ class HexKeyboard : InputMethodService() {
         if (key == TypingPreferences.COMPACT_GERMAN) engine.compactGermanChanged()
         if (key == TypingPreferences.PINYIN) engine.pinyinChanged()
         if (key == TypingPreferences.SNUG_BOTTOM) rebuildKeyboard()
+        // Labs › Keyboard › Middle gap: the rows are laid out with it, so a new gap builds them again.
+        if (key == TypingPreferences.KEY_GAP) rebuildKeyboard()
         if (key == TypingPreferences.HUNGARIAN_QWERTY) engine.hungarianQwertyChanged()
         // Labs › Keyboard › Arabic layout: turning it on or off draws العربية's keys, or the layout it falls back to.
         if (key == TypingPreferences.ARABIC_LAYOUT || key == TypingPreferences.KOREAN_LAYOUT) engine.configureTyping()

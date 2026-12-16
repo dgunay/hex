@@ -10,9 +10,11 @@ import kotlin.math.roundToInt
  * reach the row's ends, so every point of the row types a key. A key's padding is its keycap's
  * place inside its target. Keys are read left to right by where they start, and a gone key takes no
  * room, so [place] can move a key in place without taking it out of the row (a finger already on
- * another key keeps its press). */
+ * another key keeps its press). [split] px part the row down the middle (Labs › Keyboard › Middle gap, [KeyGap]):
+ * the keys past it move over, one spanning it stretches, and the touch targets still meet in the gap's middle. */
 internal class KeyRowLayout(context: Context, private val cells: Float, private val side: Float,
-                            private val gap: Float, private val insetTop: Int, private val insetBottom: Int) : ViewGroup(context) {
+                            private val gap: Float, private val insetTop: Int, private val insetBottom: Int,
+                            private val split: Float = 0f) : ViewGroup(context) {
     private class Span(val start: Float, val width: Float) : LayoutParams(MATCH_PARENT, MATCH_PARENT)
 
     fun add(view: View, start: Float, width: Float) = addView(view, Span(start, width))
@@ -30,12 +32,15 @@ internal class KeyRowLayout(context: Context, private val cells: Float, private 
         out.sortBy { span(it).start }
         return out
     }
-    private fun capLeft(v: View, cell: Float): Int = (side + span(v).start * cell + gap / 2).roundToInt()
-    private fun capRight(v: View, cell: Float): Int = span(v).let { (side + (it.start + it.width) * cell - gap / 2).roundToInt() }
+    private fun moved(s: Span) = if (split > 0f && KeyGap.shifts(s.start, s.width, cells)) split else 0f
+    private fun stretched(s: Span) = if (split > 0f && KeyGap.spans(s.start, s.width, cells)) split else 0f
+    private fun capLeft(v: View, cell: Float): Int = span(v).let { (side + it.start * cell + gap / 2 + moved(it)).roundToInt() }
+    private fun capRight(v: View, cell: Float): Int =
+        span(v).let { (side + (it.start + it.width) * cell - gap / 2 + moved(it) + stretched(it)).roundToInt() }
     private fun hitLeft(keys: List<View>, i: Int, cell: Float) = if (i == 0) 0 else (capRight(keys[i - 1], cell) + capLeft(keys[i], cell)) / 2
     private fun hitRight(keys: List<View>, i: Int, cell: Float, width: Int) =
         if (i == keys.lastIndex) width else (capRight(keys[i], cell) + capLeft(keys[i + 1], cell)) / 2
-    private fun cell(width: Int) = (width - 2 * side) / cells
+    private fun cell(width: Int) = (width - 2 * side - split) / cells
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)

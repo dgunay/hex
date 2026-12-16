@@ -77,7 +77,10 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
     private var side = 0
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val available = MeasureSpec.getSize(widthMeasureSpec) - barLeft - barRight
-        val next = if (compact) 0 else ime.feedback.keyboardWidth.side(available, resources.displayMetrics.density)
+        val density = resources.displayMetrics.density
+        // Labs › Keyboard › Middle gap is added beside the chosen width: half of it comes off each side's space.
+        val gap = ime.feedback.keyGap.px(resources.configuration.screenWidthDp, density)
+        val next = if (compact) 0 else (ime.feedback.keyboardWidth.side(available, density) - (gap / 2).toInt()).coerceAtLeast(0)
         if (next != side) { side = next; setPadding(barLeft + side, 0, barRight + side, paddingBottom) }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
