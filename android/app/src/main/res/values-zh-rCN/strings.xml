@@ -229,6 +229,13 @@
     <string name="keyboard_width_wide">宽</string>
     <string name="keyboard_width_wider">更宽</string>
     <string name="keyboard_width_dp">宽 %d dp</string>
+    <string name="key_gap">中间间隙</string>
+    <string name="key_gap_detail">在宽屏上，按键从中间稍微分开，方便拇指够到内侧的键。滑行输入可以跨过间隙。</string>
+    <string name="key_gap_off">关闭</string>
+    <string name="key_gap_small">小</string>
+    <string name="key_gap_medium">中</string>
+    <string name="key_gap_large">大</string>
+    <string name="key_gap_dp">间隔 %d dp</string>
     <string name="hold_delay">长按延迟</string>
     <string name="hold_delay_detail">按住按键多久后显示重音字母和符号，或触发空格键的长按操作</string>
     <string name="hold_delay_very_short">很短</string>

@@ -107,6 +107,19 @@ Each setting's commits still use the names it had when it was added. Commit hash
   padding. The emoji grid counts its columns from the keys' width rather than the screen's.
 - **Tests:** `KeyboardWidthTest`. Checked on the emulator at a Fold's inner screen (1968x2184 at 340 dpi).
 
+### Middle gap (Labs)
+
+- **Switch:** Labs › Keyboard › Middle gap: Off (the lab off), Small, Medium or Large (16, 32 or 48 dp).
+- **What:** on a wide screen (600 dp or more: an unfolded foldable, a tablet, a phone turned) the keys part a little
+  down the middle, so thumbs reach the inner keys without a split keyboard. It parts where Gboard's split does
+  (T|Y, G|H, V|B); the space bar stretches across. It stays one keyboard: a swipe crosses the gap, and a tap in it
+  types the nearer key. With Keyboard width the gap is added beside the chosen width, so the keys keep their size;
+  at full width they make room for it. Number and phone pads don't part; the cover screen never does.
+- **How:** `KeyGap` holds the steps and which keys move; `KeyRowLayout` takes a `split` and moves the keys whose
+  centre is past the middle (stretching one spanning it), so the touch targets and the swipe grid follow the drawn
+  keys. `KeyboardView.onMeasure` takes half the gap off each side's Keyboard width space.
+- **Tests:** `KeyGapTest`.
+
 ## Fixes
 
 The fork's fixes to upstream's code are upstream now (see [Dropped because upstream built it](#dropped-because-upstream-built-it)).

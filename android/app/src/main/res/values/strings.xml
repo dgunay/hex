@@ -255,6 +255,13 @@
     <string name="keyboard_width_wide">Wide</string>
     <string name="keyboard_width_wider">Wider</string>
     <string name="keyboard_width_dp">%d dp across</string>
+    <string name="key_gap">Middle gap</string>
+    <string name="key_gap_detail">On a wide screen, the keys part a little down the middle so your thumbs reach the inner ones. Swiping crosses the gap.</string>
+    <string name="key_gap_off">Off</string>
+    <string name="key_gap_small">Small</string>
+    <string name="key_gap_medium">Medium</string>
+    <string name="key_gap_large">Large</string>
+    <string name="key_gap_dp">%d dp apart</string>
     <string name="hold_delay">Hold delay</string>
     <string name="hold_delay_detail">How long to hold a key before its accents and symbols, or the space bar’s hold, kick in</string>
     <string name="hold_delay_very_short">Very short</string>

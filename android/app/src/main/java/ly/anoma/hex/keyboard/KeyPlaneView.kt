@@ -105,6 +105,9 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
     private val reach = if (landscape) 0 else px(KeyboardMetrics.ROW1_REACH)
     private val side = KeyboardMetrics.SIDE * density
     private val gap = KeyboardMetrics.GAP * density
+    // Labs › Keyboard › Middle gap: the letter, number and bottom rows part down the middle on a wide screen; the
+    // number and phone pads don't.
+    private val split = ime.feedback.keyGap.px(resources.configuration.screenWidthDp, density)
     /** The menu's height is the keys' height for the page, the number row included, so opening it
      * never resizes the keyboard. */
     val menuHeight get() = upperHeight(current) + rowHeight + bottomExtra + reach
@@ -112,7 +115,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
     private var grid: KeyGrid? = null
     private var pendingAccents: Runnable? = null
     private val rows = LinearLayout(context)
-    private val bottom = KeyRowLayout(context, 10f, side, gap, insetTop, insetBottom + bottomExtra)
+    private val bottom = KeyRowLayout(context, 10f, side, gap, insetTop, insetBottom + bottomExtra, split)
     private val modeKey: KeyCap
     private val enterKey: KeyCap
     private val enterIcon = ImageView(context)
@@ -130,7 +133,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
     private var picker: EmojiPickerView? = null
     // Labs › Keyboard › Emoji favourites: the pinned and most used emoji, in one row above the picker's grid.
     private var favourites: EmojiFavouritesRow? = null
-    private val emojiBottom = KeyRowLayout(context, 10f, side, gap, insetTop, insetBottom + bottomExtra)
+    private val emojiBottom = KeyRowLayout(context, 10f, side, gap, insetTop, insetBottom + bottomExtra, split)
     var emojiOpen = false
         private set
     // Labs › Keyboard › Emoji search: the bar atop the panel that opens it, and the search itself (results and field
@@ -483,7 +486,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
         for ((index, line) in lines.withIndex()) {
             val band = bands[index]
             val top = if (index == 0 && page.digits == null) reach else 0
-            val row = KeyRowLayout(context, columns, this.side, gap, band.top + top, band.under)
+            val row = KeyRowLayout(context, columns, this.side, gap, band.top + top, band.under, split)
             rows.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, band.pitch + top))
             // Rows 1 and 2 centre their letters; row 3's share what shift and delete leave.
             var at = if (index < 2) (columns - line.length) / 2f else 0f
@@ -615,7 +618,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
     /** The number row: 1 to 0 across the letters' cells, with the ?123 page's digit keys' feedback,
      * pop-ups and held symbols. Shift neither changes them nor is changed by them. */
     private fun addDigitRow(digits: String, columns: Float) {
-        val row = KeyRowLayout(context, columns, side, gap, digitBand.top + reach, digitBand.under)
+        val row = KeyRowLayout(context, columns, side, gap, digitBand.top + reach, digitBand.under, split)
         rows.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, digitBand.pitch + reach))
         val width = columns / digits.length
         for ((position, c) in digits.withIndex()) {
