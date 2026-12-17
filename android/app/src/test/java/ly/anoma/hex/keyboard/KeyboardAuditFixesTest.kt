@@ -182,8 +182,10 @@ class KeyboardAuditFixesTest {
         var lang: Spoken = Spoken.English,
         val adaptive: AdaptiveTouch? = null,
         val fieldType: Int = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE,
+        val hint: String? = null,
+        setup: (TypingPreferences) -> Unit = {},
     ) {
-        val prefs = TypingPreferences(MemoryPrefs())
+        val prefs = TypingPreferences(MemoryPrefs()).also(setup)
         val editor = FakeEditor(initial, selStart, selEnd)
         val surface = RecordingSurface()
         var now = 1_000L
@@ -201,6 +203,7 @@ class KeyboardAuditFixesTest {
             it.surface = surface
             val info = EditorInfo().apply {
                 inputType = fieldType
+                hintText = hint
                 initialSelStart = selStart
                 initialSelEnd = selEnd
             }
@@ -311,6 +314,19 @@ class KeyboardAuditFixesTest {
         val off = Harness(fieldType = email)
         "sam@example.com".forEach { off.engine.type(it.toString()) }
         assertTrue(off.surface.lastShown.none { it?.kind == Suggestion.Kind.SaveEmail })
+    }
+
+    @Test fun aCardCodeFieldOpensOnTheNumberPadThatKeepsTheLetters() {
+        // A web checkout's text box with no suggestions, named only by its hint.
+        val web = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        val h = Harness(fieldType = web, hint = "Security code (CVV)", setup = { it.cardCodePad = true })
+        assertEquals(Pad.Symbols, h.surface.lastPage?.pad)
+        h.engine.letters()
+        assertEquals(null, h.surface.lastPage?.pad)
+        assertEquals(false, h.surface.lastPage?.symbols)
+        // Off, or a box named for something else: the letters.
+        assertEquals(null, Harness(fieldType = web, hint = "Security code (CVV)").surface.lastPage?.pad)
+        assertEquals(null, Harness(fieldType = web, hint = "Name on card", setup = { it.cardCodePad = true }).surface.lastPage?.pad)
     }
 
     @Test fun optimisticSelectionCollapseFixesDoubleDeleteAndAutocorrectBeforeHostEcho() {

@@ -53,6 +53,14 @@ internal object TypingLog {
         }
     }
 
+    /** A field line's hint and label: the app's own words for the field ("Security code"), never what is typed in it,
+     * on one line and cut to 40 characters each. Empty when it gives neither. */
+    fun fieldNames(hint: CharSequence?, label: CharSequence?): String {
+        fun clean(t: CharSequence?) = t?.toString()?.replace(Regex("\\s+"), " ")?.trim()?.take(40)?.replace("\"", "'")
+        return listOfNotNull(clean(hint)?.takeIf { it.isNotEmpty() }?.let { " hint=\"$it\"" },
+            clean(label)?.takeIf { it.isNotEmpty() }?.let { " label=\"$it\"" }).joinToString("")
+    }
+
     /** The log's files, oldest first. */
     fun files(): List<File> = dir?.listFiles { f -> f.name.startsWith("log-") }?.sortedBy { it.name }.orEmpty()
     fun size(): Long = files().sumOf { it.length() }

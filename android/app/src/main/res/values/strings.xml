@@ -256,6 +256,8 @@
     <string name="keyboard_width_wider">Wider</string>
     <string name="keyboard_width_dp">%d dp across</string>
     <string name="key_gap">Middle gap</string>
+    <string name="card_code_pad">Number pad for card codes</string>
+    <string name="card_code_pad_detail">A text box whose label names a card\'s security code (CVV, CVC) opens on the number pad. ABC gives the letters back.</string>
     <string name="key_gap_detail">On a wide screen, the keys part a little down the middle so your thumbs reach the inner ones. Swiping crosses the gap.</string>
     <string name="key_gap_off">Off</string>
     <string name="key_gap_small">Small</string>

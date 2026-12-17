@@ -120,6 +120,20 @@ Each setting's commits still use the names it had when it was added. Commit hash
   keys. `KeyboardView.onMeasure` takes half the gap off each side's Keyboard width space.
 - **Tests:** `KeyGapTest`.
 
+### Number pad for card codes (Labs)
+
+- **Switch:** Labs › Keyboard › Number pad for card codes (off).
+- **What:** a text box whose hint or label names a card's security code (CVV, CVC, CSC, security code, card
+  verification number) opens on the 10-key number pad of the symbol page (Gboard's ?123 › 1234), not the letters:
+  web checkouts ask for plain text there. It is a guess, so the pad is the one that keeps ABC, a tap back to the
+  letters, never a number field's own pad. Email and web address fields never count. A box that sends no hint or label
+  can't be told apart: Steam's checkout sends neither (for that, Hold ?123 for the number pad).
+- **Typing log:** each field line now also gives the field's hint and label, the app's words for it (cut to 40
+  characters), so a field like this one can be told apart.
+- **How:** `CardCode.asks` reads the hint and label; `KeyboardEngine.startInput` opens `Pad.Symbols` for it;
+  `TypingLog.fieldNames` writes the names.
+- **Tests:** `CardCodeTest`, `KeyboardAuditFixesTest.aCardCodeFieldOpensOnTheNumberPadThatKeepsTheLetters`.
+
 ## Fixes
 
 The fork's fixes to upstream's code are upstream now (see [Dropped because upstream built it](#dropped-because-upstream-built-it)).

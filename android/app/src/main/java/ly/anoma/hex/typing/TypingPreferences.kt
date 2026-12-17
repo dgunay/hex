@@ -393,6 +393,10 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         set(value) { prefs.edit().putInt(CUSTOM_HEIGHT_PERCENT, CustomHeight.clamp(value)).apply() }
     /** The rows' step as a share of Normal's: [height]'s, or the slider's with the lab on. */
     val heightShare: Float get() = if (customHeight) customHeightPercent / 100f else height.share
+    /** Labs › Keyboard › Number pad for card codes ([ly.anoma.hex.keyboard.CardCode]). Off by default. */
+    var cardCodePad: Boolean
+        get() = prefs.getBoolean(CARD_CODE_PAD, false)
+        set(value) { prefs.edit().putBoolean(CARD_CODE_PAD, value).apply() }
     /** Labs › Keyboard › Middle gap: Off (the keys side by side, as always) until a gap is chosen. */
     var keyGap: ly.anoma.hex.keyboard.KeyGap
         get() = ly.anoma.hex.keyboard.KeyGap.of(prefs.all[KEY_GAP] as? String)
@@ -529,6 +533,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val HOLD_DELAY_CUSTOM = "holdDelayCustom"
         const val KEYBOARD_WIDTH = "keyboardWidth"
         const val KEY_GAP = "keyGap"
+        const val CARD_CODE_PAD = "cardCodePad"
         const val HEX_KEY_LEFT = "hexKeyLeft"
         const val PRIVATE_FIELD_ICON = "privateFieldIcon"
         const val HOLD_SPACE = "holdSpace"

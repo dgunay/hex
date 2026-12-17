@@ -301,12 +301,15 @@ internal class KeyboardEngine(
         learnsTyping = field.learns
         TypingLog.skipping = secure || !learnsTyping
         if (TypingLog.on) TypingLog.write("== field ${attribute.packageName} input=0x${Integer.toHexString(attribute.inputType)} " +
-            "options=0x${Integer.toHexString(attribute.imeOptions)}" + if (TypingLog.skipping) " (not logged)" else "")
+            "options=0x${Integer.toHexString(attribute.imeOptions)}" + TypingLog.fieldNames(attribute.hintText, attribute.label) +
+            if (TypingLog.skipping) " (not logged)" else "")
         resetTyping(); word = null; clearSpaces(); forgetSwipe(); toldSwipe = false; fixes.clear(); earlier = null
         pinyin?.clear(); if (feedback.pinyin) pinyin?.prepare()
         adaptive = adaptiveTouch(); adaptive?.beginSession()
         fast = fastTaps()
-        pad = Pad.of(attribute.inputType)
+        // Labs › Keyboard › Number pad for card codes: a guessed CVV field opens on the pad that keeps ABC.
+        pad = Pad.of(attribute.inputType) ?: Pad.Symbols.takeIf {
+            feedback.cardCodePad && CardCode.asks(attribute.inputType, attribute.hintText, attribute.label) }
         symbols = pad != null
         more = false; shift.reset(); wordLock = false
         selStart = attribute.initialSelStart; selEnd = attribute.initialSelEnd
