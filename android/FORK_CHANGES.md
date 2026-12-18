@@ -143,6 +143,20 @@ Each setting's commits still use the names it had when it was added. Commit hash
   off it still types the key it lifts on; a held ?123 on the symbol page is a tap, as before.
 - **How:** `KeyPlaneView`'s ?123 touch handler posts the hold and opens `Pad.Symbols` through `KeyboardEngine.pad`.
 
+### Number row slips (Labs)
+
+- **Switch:** Labs › Keyboard › Number row slips (off). Needs Labs › Keyboard › Number row.
+- **What:** a number-row digit typed on the letters goes into the word in progress, with where it landed, instead of
+  ending it, so autocorrect reads a slip onto the number row for the letter under it: "6et" becomes "yet", "th3" "the",
+  "8n" "in". Before, the digit cut the word in two and "et" was read alone.
+- **Limits:** a digit is read only as the letter nearest where it landed, in its place, and every letter typed stays as
+  it is; the reading must beat the spelling by a wider margin than a letter slip's. So words meant with a digit stay:
+  mp3, 2nd, 1st, 4k, b2b, 6pm, 3d, i18n, covid19, and digits alone are never corrected. A word that starts with a digit
+  isn't capitalized at a sentence's start. Adaptive touch learns nothing from a digit.
+- **How:** `KeyPlaneView.addDigitRow` passes the tap's point to `KeyboardEngine.letter`; `SpatialDecoder.decide` reads
+  the digit's tap against the letters (`digitSlips`, `DIGIT_REACH`, `DIGIT_MARGIN`).
+- **Tests:** `DigitSlipsTest`, `KeyboardAuditFixesTest.aNumberRowSlipIsCorrectedAndMeantDigitsStay`.
+
 ## Fixes
 
 The fork's fixes to upstream's code are upstream now (see [Dropped because upstream built it](#dropped-because-upstream-built-it)).

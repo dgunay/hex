@@ -31,6 +31,9 @@ internal class SpatialDecoder(val model: TypingModel) {
     /** Keyboard › Stronger autocorrect: two edits for longer words, and a spelling that is no word at all priced
      * higher ([STRONG_UNKNOWN_COST]), so sloppier typing still corrects. Off reads exactly as before. */
     @Volatile var strong = false
+    /** Labs › Keyboard › Number row slips: a spelling with a number-row digit in it ("6et") is read as a slip for the
+     * letter its tap landed nearest, and corrected only by [DIGIT_MARGIN]. A spelling of digits alone never is. */
+    @Volatile var digitSlips = false
     /** Keyboard › Swipe typing's reader for this language, made at the first swipe. */
     val swipe by lazy { SwipeReader(this) }
     /** `spaceCost`: what reading this tap as a space the finger missed costs when it landed on
@@ -266,6 +269,12 @@ internal class SpatialDecoder(val model: TypingModel) {
      * [context] is the text before the word, for Labs › Keyboard › Neural autocorrect: given while [neural] is set,
      * the model scores the readings and the spelling as typed in place of the word pairs ([capital]: the word is
      * scored with its first letter capitalised, as typed). */
+    /** Whether [typed] is a spelling the decoder reads: the model's letters, and with [digitSlips] digits among them. */
+    private fun readable(typed: String) = typed.none { it == '\'' } &&
+        if (digitSlips && typed.any { it in '0'..'9' }) typed.any { it.isLetter() } && typed.all { it in '0'..'9' || model.code(it) != 0 }
+        else typed.none { model.code(it) == 0 }
+    /** What [tap] costs as the [c] typed: a digit is what its key typed, so nothing ([digitSlips]). */
+    private fun typedCost(tap: Tap, c: Char) = if (c in '0'..'9') 0.0 else tap.cost[model.code(c)]
     fun decide(typed: String, taps: List<Tap>, previous: Int, swears: Boolean, context: String? = null,
                capital: Boolean = false, scorer: NeuralScorer? = neural,
                letterSpaces: Boolean = false,
@@ -273,7 +282,8 @@ internal class SpatialDecoder(val model: TypingModel) {
         val neural = scorer
         val none = Decision(null, emptyList())
         if (typed.length !in 2..32 || taps.size != typed.length || model.neverSuggest.blocks(typed, swears, previous) ||
-            typed.any { model.code(it) == 0 || it == '\'' }) return none
+            !readable(typed)) return none
+        val digits = typed.any { it in '0'..'9' }
         val literal = model.index(typed)
         val personal = personal?.takeIf { it.size > 0 }
         val yours = personal?.index(typed) ?: -1
@@ -289,7 +299,7 @@ internal class SpatialDecoder(val model: TypingModel) {
         // One of your own words scores as a moderately common one (about the 10,000th).
         if (yours >= 0) lm = minOf(lm, USER_WORD_COST)
         var cost = lmWeight * lm
-        for (i in taps.indices) cost += taps[i].cost[model.code(typed[i])]
+        for (i in taps.indices) cost += typedCost(taps[i], typed[i])
         if (!cost.isFinite()) return none
         val readings = ArrayList<Reading>()
         // Loose taps on a long word with two slips can price its reading out of the beam early ("sodtrware": "sof…" was
@@ -305,9 +315,18 @@ internal class SpatialDecoder(val model: TypingModel) {
         }
         if (personal != null) for ((w, spatial) in search(taps, 0, taps.size, edits(typed.length), swears, previous, personal).sortedWith(spatialOrder).take(3))
             if (w != yours) readings.add(Reading(personal.text(w), spatial + lmWeight * USER_WORD_COST, (USER_WORD_COST * 8).toInt(), lmWeight * USER_WORD_COST))
+        // Number row slips: a digit is read only as the letter nearest where it landed (about the one under it), in its
+        // place, and the letters typed stay as they are, so "6et" is "yet" but "mp3" is never "me" nor "2nd" "end" (a word
+        // with a digit is often meant: mp3, b2b, 2nd).
+        if (digits) readings.retainAll { r ->
+            r.text.length == typed.length && typed.indices.all { i ->
+                if (typed[i] in '0'..'9') taps[i].cost[model.code(r.text[i].lowercaseChar())] <= DIGIT_REACH
+                else r.text[i].equals(typed[i], ignoreCase = true)
+            }
+        }
         // Labs › Keyboard › Neural autocorrect's splits: only where the model will judge them.
         val splits = neuralSplits && context != null && neural?.active == true && model.language == "en"
-        if (taps.size >= 3) {
+        if (taps.size >= 3 && !digits) {
             fun alone(f: Found) = model.length(f.word) > 1 || model.frequencyCost(f.word) < 56
             fun half(a: Int, b: Int, prev: Int) = search(taps, a, b, 0, swears, prev).sortedWith(spatialOrder)
                 .take(3).filter(::alone)
@@ -353,14 +372,14 @@ internal class SpatialDecoder(val model: TypingModel) {
         var modelTyped: Double? = null
         if (neural != null && context != null && readings.isNotEmpty()) rescore(neural, context, capital, typed, lmWeight * lm, cost, readings)
             ?.let { (newCost, nats) -> cost = newCost; modelTyped = nats }
-        if (shifted != null && !knownLiteral && typed.length >= ShiftedHand.MIN_LETTERS)
+        if (shifted != null && !knownLiteral && !digits && typed.length >= ShiftedHand.MIN_LETTERS)
             shiftedReading(shifted(), taps.size, previous, swears)?.let(readings::add)
         readings.sortWith(compareBy<Reading> { it.cost }.thenBy { it.text })
         val best = readings.firstOrNull()
         // A listed rare word takes a one-word fix as a spelling nobody knows does, but is split into
         // words only as a known word is.
-        val margin = if (best == null || !knownLiteral || foldAccents(best.text.lowercase()) == foldAccents(typed) ||
-            (listed != null && ' ' !in best.text)) 2.0 else 7.0
+        val margin = (if (best == null || !knownLiteral || foldAccents(best.text.lowercase()) == foldAccents(typed) ||
+            (listed != null && ' ' !in best.text)) 2.0 else 7.0).let { if (digits) maxOf(it, DIGIT_MARGIN) else it }
         var replace = if (best != null && cost - best.cost >= margin) best.text else null
         var shown = readings.asSequence().filter { it.cost < cost && !it.text.equals(typed, ignoreCase = true) }
             .distinctBy { it.text.lowercase() }.toMutableList()
@@ -371,7 +390,7 @@ internal class SpatialDecoder(val model: TypingModel) {
         // Stronger autocorrect: a spelling that is no word costs more, so a reading can beat it that the fallback would
         // beat in turn ("ton find" for "tonfind", where the n is the space: "to find"). The fallback competes with it.
         val contest = strong && replace != null && best != null
-        if ((replace == null || contest) && !knownLiteral && model.language != "de" && typed.length >= 5) {
+        if ((replace == null || contest) && !knownLiteral && !digits && model.language != "de" && typed.length >= 5) {
             missedSpaceReading(taps, typed, previous, swears, pairCost, splits)?.takeIf { fallback ->
                 // Neural autocorrect: the words a missed space makes, only where the model reads them as no less likely
                 // than the spelling as typed ("tailscale" stays, "thankyou" splits).
@@ -393,7 +412,7 @@ internal class SpatialDecoder(val model: TypingModel) {
                 }
             }
         }
-        if (letterSpaces && replace == null && !knownLiteral && typed.length >= 4) {
+        if (letterSpaces && replace == null && !knownLiteral && !digits && typed.length >= 4) {
             spaceTapReading(taps, typed, previous, swears, cost)?.let { fallback ->
                 val likeliest = shown.firstOrNull()
                 if (likeliest == null || fallback.cost <= likeliest.cost || likeliest.text.equals(fallback.text, ignoreCase = true)) {
@@ -458,7 +477,7 @@ internal class SpatialDecoder(val model: TypingModel) {
     fun replaces(reading: String, typed: String, taps: List<Tap>, previous: Int, swears: Boolean): Boolean? {
         if (' ' in reading) return null
         if (typed.length !in 2..32 || taps.size != typed.length || model.neverSuggest.blocks(typed, swears, previous) ||
-            typed.any { model.code(it) == 0 || it == '\'' }) return false
+            !readable(typed)) return false
         // The spelling as typed, scored as decide scores it.
         val literal = model.index(typed)
         val personal = personal?.takeIf { it.size > 0 }
@@ -473,7 +492,7 @@ internal class SpatialDecoder(val model: TypingModel) {
         }
         if (yours >= 0) lm = minOf(lm, USER_WORD_COST)
         var cost = lmWeight * lm
-        for (i in taps.indices) cost += taps[i].cost[model.code(typed[i])]
+        for (i in taps.indices) cost += typedCost(taps[i], typed[i])
         if (!cost.isFinite()) return false
         // The reading as decide scores it: a word of the model's the never-suggest list lets through after the word
         // before, or one of yours.
@@ -724,6 +743,11 @@ internal class SpatialDecoder(val model: TypingModel) {
         const val NEURAL_READINGS = 9
         const val TWO_EDITS_FROM = 6
         const val STRONG_UNKNOWN_COST = 30.0
+        /** Labs › Keyboard › Number row slips: how much likelier a reading must be than a spelling with a digit in it. */
+        const val DIGIT_MARGIN = 6.0
+        /** Labs › Keyboard › Number row slips: how much further than the nearest letter a digit's tap may be from the letter
+         * it is read as, in nats: a tap between two keys reads as either, but never the key beside the one under it. */
+        const val DIGIT_REACH = 2.0
         const val MAX_TAP_COST = 9.0
         // An accented letter typed as its base letter's key (é from e).
         const val ACCENT_COST = 1.0

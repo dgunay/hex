@@ -641,7 +641,15 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
         val width = columns / digits.length
         for ((position, c) in digits.withIndex()) {
             val text = c.toString()
-            val k = caps.cap(text, text) { ime.engine.type(text) }
+            // Labs › Keyboard › Number row slips: on the letters the digit goes to the word with where it landed, so
+            // autocorrect can read a slip for the letter under it.
+            var touch: KeyPoint? = null
+            lateinit var k: KeyCap
+            k = caps.cap(text, text) {
+                val g = if (ime.feedback.digitSlips && current?.symbols == false) geometry() else null
+                val p = touch; touch = null
+                if (g != null && p != null) ime.engine.letter(text, p.x, p.y, g) else ime.engine.type(text)
+            }
             row.add(k, position * width, width)
             fun holds() = LetterFeedback.symbolHolds(c)
             if (holds().isNotEmpty()) {
@@ -649,6 +657,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
                 k.longClickLabel = context.getString(R.string.keyboard_more_characters)
             }
             typesOnLift(k, preview = { text }, holds = { listOf(holds()) },
+                down = { e -> touch = KeyPoint((k.left + e.getX(e.actionIndex)).toDouble(), (row.top + e.getY(e.actionIndex)).toDouble()) },
                 type = { option -> if (option != null && option != text) ime.engine.type(option) else k.performClick() })
         }
     }

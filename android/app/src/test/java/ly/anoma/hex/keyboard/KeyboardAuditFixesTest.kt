@@ -329,6 +329,26 @@ class KeyboardAuditFixesTest {
         assertEquals(null, Harness(fieldType = web, hint = "Name on card", setup = { it.cardCodePad = true }).surface.lastPage?.pad)
     }
 
+    // Labs › Keyboard › Number row slips: 6 hit for y on the number row ("6et") goes into the word with where it landed,
+    // and space puts in "yet". Digits alone and words meant with a digit stay as typed; off, a digit ends the word as before.
+    @Test fun aNumberRowSlipIsCorrectedAndMeantDigitsStay() {
+        fun typed(text: String, on: Boolean = true): String {
+            val h = Harness(setup = { it.digitSlips = on })
+            for (ch in text) {
+                val i = "1234567890".indexOf(ch)
+                if (i < 0) { h.tap(ch.toString()); continue }
+                val under = h.grid.centres.getValue("qwertyuiop"[i])
+                h.engine.letter(ch.toString(), under.x, under.y - h.grid.pitchY * 0.85, h.grid)
+            }
+            h.engine.space()
+            return h.editor.text.toString()
+        }
+        assertEquals("yet ", typed("6et"))
+        assertEquals("6et ", typed("6et", on = false))
+        assertEquals("531 ", typed("531"))
+        assertEquals("Mp3 ", typed("mp3"))
+    }
+
     @Test fun optimisticSelectionCollapseFixesDoubleDeleteAndAutocorrectBeforeHostEcho() {
         // 1. Select "world" in "Hello world", press Delete twice BEFORE onUpdateSelection arrives.
         val del = Harness("Hello world", selStart = 6, selEnd = 11)

@@ -397,6 +397,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var cardCodePad: Boolean
         get() = prefs.getBoolean(CARD_CODE_PAD, false)
         set(value) { prefs.edit().putBoolean(CARD_CODE_PAD, value).apply() }
+    /** Labs › Keyboard › Number row slips: a number-row digit typed with letters joins the word, so autocorrect can read it
+     * as the letter under it ("6et": "yet"). Off by default. */
+    var digitSlips: Boolean
+        get() = prefs.getBoolean(DIGIT_SLIPS, false)
+        set(value) { prefs.edit().putBoolean(DIGIT_SLIPS, value).apply() }
     /** Labs › Keyboard › Hold ?123 for the number pad: held for the hold delay on the letters, ?123 opens the symbol page's
      * 10-key pad. Off by default. */
     var holdNumberPad: Boolean
@@ -540,6 +545,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val KEY_GAP = "keyGap"
         const val CARD_CODE_PAD = "cardCodePad"
         const val HOLD_NUMBER_PAD = "holdNumberPad"
+        const val DIGIT_SLIPS = "digitSlips"
         const val HEX_KEY_LEFT = "hexKeyLeft"
         const val PRIVATE_FIELD_ICON = "privateFieldIcon"
         const val HOLD_SPACE = "holdSpace"

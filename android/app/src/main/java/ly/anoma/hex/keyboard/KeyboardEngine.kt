@@ -663,6 +663,7 @@ internal class KeyboardEngine(
                         it.suggestSwearWords = feedback.suggestSwearWords
                         it.letterSpaces = feedback.letterSpaces
                         it.decoder.strong = feedback.strongAutocorrect
+                        it.decoder.digitSlips = feedback.digitSlips
                         it.shiftedWords = feedback.shiftedWords
                         it.addsCapitals = feedback.autoCapitalize
                         it.adaptive = adaptive
@@ -956,7 +957,9 @@ internal class KeyboardEngine(
         edited(); kept.drop()
         settleApostrophe(text)
         val w = word
-        if (w == null || symbols || !text.single().isLetter()) { type(text); return }
+        // Labs › Keyboard › Number row slips: a number-row digit joins the word as a letter tap does, with where it landed.
+        val joins = text.single().isLetter() || (feedback.digitSlips && text.single() in '0'..'9')
+        if (w == null || symbols || !joins) { type(text); return }
         undo = null
         if (w.token.isEmpty()) {
             val b = takeHeldSpace(before())
@@ -969,7 +972,11 @@ internal class KeyboardEngine(
         recordExpectedCaret(if (start >= 0) start + text.length else -1)
         if (commitToTarget(text)) {
             if (explicit) { w.explicit(text); teacher?.untapped() }
-            else { w.letter(text, x, y, grid, speed); teacher?.typed(text.single(), x, y, grid, aimed) }
+            else {
+                w.letter(text, x, y, grid, speed)
+                // Adaptive touch learns the letter keys only: a number-row digit teaches it nothing.
+                if (text.single().isLetter()) teacher?.typed(text.single(), x, y, grid, aimed) else teacher?.untapped()
+            }
             showSuggestions(w)
         } else resetTyping()
         inputDone()
