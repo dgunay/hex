@@ -397,6 +397,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var cardCodePad: Boolean
         get() = prefs.getBoolean(CARD_CODE_PAD, false)
         set(value) { prefs.edit().putBoolean(CARD_CODE_PAD, value).apply() }
+    /** Labs › Keyboard › Hold ?123 for the number pad: held for the hold delay on the letters, ?123 opens the symbol page's
+     * 10-key pad. Off by default. */
+    var holdNumberPad: Boolean
+        get() = prefs.getBoolean(HOLD_NUMBER_PAD, false)
+        set(value) { prefs.edit().putBoolean(HOLD_NUMBER_PAD, value).apply() }
     /** Labs › Keyboard › Middle gap: Off (the keys side by side, as always) until a gap is chosen. */
     var keyGap: ly.anoma.hex.keyboard.KeyGap
         get() = ly.anoma.hex.keyboard.KeyGap.of(prefs.all[KEY_GAP] as? String)
@@ -534,6 +539,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val KEYBOARD_WIDTH = "keyboardWidth"
         const val KEY_GAP = "keyGap"
         const val CARD_CODE_PAD = "cardCodePad"
+        const val HOLD_NUMBER_PAD = "holdNumberPad"
         const val HEX_KEY_LEFT = "hexKeyLeft"
         const val PRIVATE_FIELD_ICON = "privateFieldIcon"
         const val HOLD_SPACE = "holdSpace"

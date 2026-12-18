@@ -134,6 +134,15 @@ Each setting's commits still use the names it had when it was added. Commit hash
   `TypingLog.fieldNames` writes the names.
 - **Tests:** `CardCodeTest`, `KeyboardAuditFixesTest.aCardCodeFieldOpensOnTheNumberPadThatKeepsTheLetters`.
 
+### Hold ?123 for the number pad (Labs)
+
+- **Switch:** Labs › Keyboard › Hold ?123 for the number pad (off).
+- **What:** ?123 held still on the letters for the hold delay (Labs › Keyboard › Hold delay) opens the symbol page's
+  10-key pad, the one with ABC, in one press instead of ?123 then 1234. It is for a box that wants digits but asks for
+  text and says nothing more, as Steam's card code box does. ?123 still switches pages as it goes down, and a slide
+  off it still types the key it lifts on; a held ?123 on the symbol page is a tap, as before.
+- **How:** `KeyPlaneView`'s ?123 touch handler posts the hold and opens `Pad.Symbols` through `KeyboardEngine.pad`.
+
 ## Fixes
 
 The fork's fixes to upstream's code are upstream now (see [Dropped because upstream built it](#dropped-because-upstream-built-it)).

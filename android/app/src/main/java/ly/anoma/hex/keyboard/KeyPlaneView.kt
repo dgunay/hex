@@ -150,6 +150,9 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
     private val commaHolds = View.OnLongClickListener { host.openAccents(LetterFeedback.symbolHolds('<'), it); true }
     private val bottomSlides = HashMap<KeyCap, (KeyPoint) -> Unit>()
     private var slidOnto: KeyCap? = null
+    /** ?123's hold to the number pad, waiting; [padHeld] once it opened, so the rest of that touch does nothing. */
+    private var pendingPad: Runnable? = null
+    private var padHeld = false
     private val onScreen = IntArray(2)
     private val hostAt = IntArray(2)
     private var deleting = false
@@ -225,12 +228,27 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
         modeKey = caps.cap(context.getString(R.string.keyboard_numbers_label), context.getString(R.string.keyboard_numbers),
             modifier, 17f, ime.engine::mode)
         modeKey.textEntry = false
-        // ?123 switches pages as it goes down, as Gboard's; a slide onto a key types it and comes back.
+        // ?123 switches pages as it goes down, as Gboard's; a slide onto a key types it and comes back. Labs › Keyboard ›
+        // Hold ?123 for the number pad: held still on the letters for the hold delay, it opens the 10-key pad (the one with
+        // ABC), for a box that wants digits but doesn't say so, as a web checkout's card code.
         modeKey.setOnTouchListener { v, e ->
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { roll.down(v); v.isPressed = true; endSlide(); ime.engine.mode() }
-                MotionEvent.ACTION_MOVE -> slideOver(v, e)
+                MotionEvent.ACTION_DOWN -> {
+                    val fromLetters = current?.symbols == false
+                    roll.down(v); v.isPressed = true; endSlide(); ime.engine.mode()
+                    if (fromLetters && ime.feedback.holdNumberPad) {
+                        pendingPad = Runnable {
+                            pendingPad = null
+                            if (!v.isPressed || slidOnto != null) return@Runnable
+                            padHeld = true; ime.engine.pad(Pad.Symbols)
+                            if (ime.feedback.haptics) tap(context, true, Tap.Press, ime.feedback.vibrationPercent)
+                        }
+                        postDelayed(pendingPad!!, ime.feedback.holdKeysMillis)
+                    }
+                }
+                MotionEvent.ACTION_MOVE -> if (!padHeld) slideOver(v, e)
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    pendingPad?.let(::removeCallbacks); pendingPad = null; padHeld = false
                     roll.up(v); v.isPressed = false
                     val onto = slidOnto; endSlide()
                     if (onto != null && e.actionMasked == MotionEvent.ACTION_UP && typeSlid(onto, e)) ime.engine.mode()

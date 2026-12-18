@@ -232,6 +232,8 @@
     <string name="key_gap">中间间隙</string>
     <string name="card_code_pad">银行卡安全码用数字键盘</string>
     <string name="card_code_pad_detail">标签写着银行卡安全码（CVV、CVC）的文本框会打开数字键盘。轻点 ABC 即可回到字母。</string>
+    <string name="hold_number_pad">长按 ?123 打开数字键盘</string>
+    <string name="hold_number_pad_detail">在字母键盘上长按 ?123 会打开数字键盘，适用于需要数字却显示字母的文本框，比如一些银行卡安全码输入框。轻点 ABC 即可回到字母。</string>
     <string name="key_gap_detail">在宽屏上，按键从中间稍微分开，方便拇指够到内侧的键。滑行输入可以跨过间隙。</string>
     <string name="key_gap_off">关闭</string>
     <string name="key_gap_small">小</string>

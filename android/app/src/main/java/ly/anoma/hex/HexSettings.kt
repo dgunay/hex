@@ -302,6 +302,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val keyboardWidth = remember(revision) { typing.keyboardWidth }
     val keyGap = remember(revision) { typing.keyGap }
     var cardCodePad by remember(revision) { mutableStateOf(typing.cardCodePad) }
+    var holdNumberPad by remember(revision) { mutableStateOf(typing.holdNumberPad) }
     val testOnHome = remember(revision) { typing.testKeyboardOnHome }
     // A hidden field or leaving Labs shows the saved line again, never an unsaved draft.
     LaunchedEffect(page, signature) { if (page != Page.Labs || !signature) signatureDraft = speech.signatureText }
@@ -773,6 +774,10 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 // Labs › Keyboard › Number pad for card codes: off, such a field opens on the letters.
                                 Toggle(stringResource(R.string.card_code_pad), stringResource(R.string.card_code_pad_detail),
                                     cardCodePad) { typing.cardCodePad = it; cardCodePad = it }
+                                Rule()
+                                // Labs › Keyboard › Hold ?123 for the number pad: off, ?123 held is ?123 tapped.
+                                Toggle(stringResource(R.string.hold_number_pad), stringResource(R.string.hold_number_pad_detail),
+                                    holdNumberPad) { typing.holdNumberPad = it; holdNumberPad = it }
                                 Rule()
                                 // Labs › Keyboard › Hold delay: Default is today's timing, so it is the lab off.
                                 Entry(stringResource(R.string.hold_delay), stringResource(R.string.hold_delay_detail),
