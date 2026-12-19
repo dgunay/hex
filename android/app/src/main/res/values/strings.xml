@@ -262,6 +262,8 @@
     <string name="hold_number_pad_detail">Hold ?123 on the letters to open the 10-key number pad, for a box that wants digits but shows letters, as some card code boxes do. ABC gives the letters back.</string>
     <string name="digit_slips">Number row slips</string>
     <string name="digit_slips_detail">A number row digit typed with letters is read as a slip for the letter under it, so 6et becomes yet. Words meant with a digit (mp3, 2nd) stay.</string>
+    <string name="hex_beside">Hex button beside the keys</string>
+    <string name="hex_beside_detail">When Keyboard width leaves space beside the keys, a big Hex button fills it on the Hex key\'s side: tap to dictate, hold to talk.</string>
     <string name="key_gap_detail">On a wide screen, the keys part a little down the middle so your thumbs reach the inner ones. Swiping crosses the gap.</string>
     <string name="key_gap_off">Off</string>
     <string name="key_gap_small">Small</string>

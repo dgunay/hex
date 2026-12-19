@@ -236,6 +236,8 @@
     <string name="hold_number_pad_detail">在字母键盘上长按 ?123 会打开数字键盘，适用于需要数字却显示字母的文本框，比如一些银行卡安全码输入框。轻点 ABC 即可回到字母。</string>
     <string name="digit_slips">数字行误触</string>
     <string name="digit_slips_detail">与字母一起输入的数字行数字会被视为误触了它下方的字母，例如 6et 会改为 yet。本来就带数字的词（mp3、2nd）保持不变。</string>
+    <string name="hex_beside">按键旁的 Hex 按钮</string>
+    <string name="hex_beside_detail">当“键盘宽度”在按键旁留出空间时，Hex 键所在一侧会显示一个大的 Hex 按钮：轻点开始听写，按住说话。</string>
     <string name="key_gap_detail">在宽屏上，按键从中间稍微分开，方便拇指够到内侧的键。滑行输入可以跨过间隙。</string>
     <string name="key_gap_off">关闭</string>
     <string name="key_gap_small">小</string>

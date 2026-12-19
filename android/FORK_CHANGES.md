@@ -157,6 +157,17 @@ Each setting's commits still use the names it had when it was added. Commit hash
   the digit's tap against the letters (`digitSlips`, `DIGIT_REACH`, `DIGIT_MARGIN`).
 - **Tests:** `DigitSlipsTest`, `KeyboardAuditFixesTest.aNumberRowSlipIsCorrectedAndMeantDigitsStay`.
 
+### Hex button beside the keys (Labs)
+
+- **Switch:** Labs › Keyboard › Hex button beside the keys (off).
+- **What:** on a wide screen where Labs › Keyboard › Keyboard width leaves at least 72 dp beside the keys (an unfolded
+  foldable, a tablet), a big Hex button, up to 160 dp wide and as tall as the keys, fills that space on the Hex key's
+  side (the right, or the left with Hex key on the left), within thumb reach. Its mark is 64 dp. It is the strip's Hex key over again:
+  tap to start or finish, hold to talk, slide for the menu; it shows ✓ while dictating. Narrower space, or the
+  keyboard at full width, shows nothing.
+- **How:** `KeyboardView` measures and lays the button out in its side padding, and sends its touches to
+  `StripView.hexTouch`.
+
 ## Fixes
 
 The fork's fixes to upstream's code are upstream now (see [Dropped because upstream built it](#dropped-because-upstream-built-it)).

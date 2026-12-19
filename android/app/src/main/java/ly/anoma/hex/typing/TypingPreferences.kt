@@ -402,6 +402,10 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var digitSlips: Boolean
         get() = prefs.getBoolean(DIGIT_SLIPS, false)
         set(value) { prefs.edit().putBoolean(DIGIT_SLIPS, value).apply() }
+    /** Labs › Keyboard › Hex button beside the keys: a big Hex key in the space Keyboard width leaves. Off by default. */
+    var hexBeside: Boolean
+        get() = prefs.getBoolean(HEX_BESIDE, false)
+        set(value) { prefs.edit().putBoolean(HEX_BESIDE, value).apply() }
     /** Labs › Keyboard › Hold ?123 for the number pad: held for the hold delay on the letters, ?123 opens the symbol page's
      * 10-key pad. Off by default. */
     var holdNumberPad: Boolean
@@ -546,6 +550,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val CARD_CODE_PAD = "cardCodePad"
         const val HOLD_NUMBER_PAD = "holdNumberPad"
         const val DIGIT_SLIPS = "digitSlips"
+        const val HEX_BESIDE = "hexBeside"
         const val HEX_KEY_LEFT = "hexKeyLeft"
         const val PRIVATE_FIELD_ICON = "privateFieldIcon"
         const val HOLD_SPACE = "holdSpace"

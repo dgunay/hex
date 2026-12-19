@@ -304,6 +304,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     var cardCodePad by remember(revision) { mutableStateOf(typing.cardCodePad) }
     var holdNumberPad by remember(revision) { mutableStateOf(typing.holdNumberPad) }
     var digitSlips by remember(revision) { mutableStateOf(typing.digitSlips) }
+    var hexBeside by remember(revision) { mutableStateOf(typing.hexBeside) }
     val testOnHome = remember(revision) { typing.testKeyboardOnHome }
     // A hidden field or leaving Labs shows the saved line again, never an unsaved draft.
     LaunchedEffect(page, signature) { if (page != Page.Labs || !signature) signatureDraft = speech.signatureText }
@@ -771,6 +772,10 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 // Labs › Keyboard › Middle gap: Off is the keys side by side, as always, so it is the lab off.
                                 Entry(stringResource(R.string.key_gap), stringResource(R.string.key_gap_detail),
                                     value = stringResource(keyGap.label), action = { open(Page.Gaps) })
+                                Rule()
+                                // Labs › Keyboard › Hex button beside the keys: off, the space beside the keys stays empty.
+                                Toggle(stringResource(R.string.hex_beside), stringResource(R.string.hex_beside_detail),
+                                    hexBeside) { typing.hexBeside = it; hexBeside = it }
                                 Rule()
                                 // Labs › Keyboard › Number pad for card codes: off, such a field opens on the letters.
                                 Toggle(stringResource(R.string.card_code_pad), stringResource(R.string.card_code_pad_detail),

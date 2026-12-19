@@ -35,6 +35,32 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
     private var phase = SpeechPhase.Idle
     /** Where the key held for More characters was, so TalkBack's focus can go back to it. */
     private var heldAt: IntArray? = null
+    /** Labs › Keyboard › Hex button beside the keys: a big Hex key in the space Keyboard width leaves beside the keys, on
+     * the Hex key's side, while that space is at least [BESIDE_MIN] dp. It is the strip's Hex key over again. */
+    private val besideMark = android.widget.ImageView(context).apply {
+        setImageResource(R.drawable.hex_mark); imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(R.color.ink))
+    }
+    private val besideCheck = android.widget.ImageView(context).apply {
+        setImageResource(R.drawable.ic_check); imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(R.color.ink))
+        visibility = GONE
+    }
+    private val beside = FrameLayout(context).apply {
+        isFocusable = true; isClickable = true
+        contentDescription = context.getString(R.string.keyboard_hex)
+        val radius = 16 * resources.displayMetrics.density
+        background = android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = radius; setColor(context.getColor(R.color.pressed)) })
+            addState(intArrayOf(), android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = radius; setColor(context.getColor(R.color.modifier)) })
+        }
+        val mark = (64 * resources.displayMetrics.density).toInt()
+        addView(besideMark, FrameLayout.LayoutParams(mark, mark, android.view.Gravity.CENTER))
+        addView(besideCheck, FrameLayout.LayoutParams(mark * 2 / 3, mark * 2 / 3, android.view.Gravity.CENTER))
+        setOnClickListener { ime.toggleSpeech() }
+        setOnTouchListener { v, e -> strip.hexTouch(v, e) }
+        visibility = GONE
+    }
 
     init {
         orientation = VERTICAL
@@ -69,6 +95,9 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         addView(menu, LayoutParams(-1, keys.menuHeight))
         status(SpeechPhase.Idle, if (compact) ime.feedback.hardwareShortcut.hint(context)
             else context.getString(R.string.keyboard_hint_hold))
+        // Takes no room in the column: onMeasure and onLayout put it beside the keys, in the padding, which is drawn.
+        clipToPadding = false
+        addView(beside, LayoutParams(0, 0))
     }
 
     // The system bars' share of each side, and Labs › Keyboard › Keyboard width's space beside the keys on a wide screen.
@@ -83,6 +112,22 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         val next = if (compact) 0 else (ime.feedback.keyboardWidth.side(available, density) - (gap / 2).toInt()).coerceAtLeast(0)
         if (next != side) { side = next; setPadding(barLeft + side, 0, barRight + side, paddingBottom) }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        val margin = (BESIDE_MARGIN * density).toInt()
+        val shown = !compact && ime.feedback.hexBeside && side >= BESIDE_MIN * density && keys.visibility == VISIBLE
+        val wanted = if (shown) VISIBLE else GONE
+        if (beside.visibility != wanted) beside.visibility = wanted
+        if (shown) beside.measure(MeasureSpec.makeMeasureSpec(minOf(side - 2 * margin, (BESIDE_MAX * density).toInt()), MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec((keys.measuredHeight - 2 * margin).coerceAtLeast(0), MeasureSpec.EXACTLY))
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        if (beside.visibility != VISIBLE) return
+        val margin = (BESIDE_MARGIN * resources.displayMetrics.density).toInt()
+        val w = beside.measuredWidth
+        // Centred in the space beside the keys, on the Hex key's side.
+        val left = if (ime.feedback.hexKeyLeft) barLeft + (side - w) / 2 else (r - l) - paddingRight + (side - w) / 2
+        beside.layout(left, keys.top + margin, left + w, keys.top + margin + beside.measuredHeight)
     }
 
     /** Whether these keys are still the size Settings asks for: a new height needs a new view. */
@@ -194,6 +239,13 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         strip.prepare(phase, hint)
         if (!idle) { heldAt = null; closeMenu() }
         strip.status(phase, hint, menu.visibility == VISIBLE, note)
+        besideMark.visibility = if (idle) VISIBLE else GONE
+        besideCheck.visibility = if (idle) GONE else VISIBLE
+        beside.contentDescription = context.getString(when {
+            idle -> R.string.keyboard_hex
+            phase == SpeechPhase.Transcribing -> R.string.keyboard_transcribing
+            else -> R.string.keyboard_finish_dictation
+        })
         // Keep the snapshotted paste language visible until this dictation has finished.
         if (idle) keys.refreshSpace()
         strip.update()
@@ -217,4 +269,12 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
     fun cancelGestures() { strip.cancelGestures(); keys.cancelGestures() }
     /** The editor went away: the next one starts on the letters. */
     fun reset() { heldAt = null; closeMenu(); closeEmoji() }
+
+    companion object {
+        /** Labs › Keyboard › Hex button beside the keys: the least space beside the keys it shows in, its widest, and
+         * its margin, in dp. */
+        const val BESIDE_MIN = 72
+        const val BESIDE_MAX = 160
+        const val BESIDE_MARGIN = 8
+    }
 }

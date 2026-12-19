@@ -340,7 +340,9 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         if (left) idleRow.addView(clipKeysRow, 0, params) else idleRow.addView(clipKeysRow, params)
     }
 
-    private fun hexTouch(v: View, e: MotionEvent): Boolean {
+    /** The Hex key's touch: a tap starts or finishes, a hold talks until it lifts, a slide opens the menu. Labs ›
+     * Keyboard › Hex button beside the keys sends its touches here too, so both behave as one key. */
+    fun hexTouch(v: View, e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 host.flushRollover()
