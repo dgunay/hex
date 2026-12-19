@@ -438,6 +438,11 @@ internal class MicCapture(
                     error("AudioRecord read error: $n")
                 }
                 emptyReads = 0
+                // The level meter hears the microphone as it is, before the start sound's muting below, so the
+                // recording bar and Labs › Keyboard › Voice bars move from the first moment rather than after it.
+                var heard = 0.0
+                for (i in count until count + n) heard += pcm[i].toDouble() * pcm[i]
+                val level = sqrt(heard / n) / 32768.0
                 // The start sound and START_GUARD_EXTRA_MS after it are silence to Whisper (0 with the lab off).
                 val muted = startMuteSamples(ticket.startPending, ticket.muteEndsAt, recordingStarted, rate)
                 if (count < muted) pcm.fill(0, count, minOf(count + n, muted))
@@ -461,7 +466,7 @@ internal class MicCapture(
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastUpdate >= 75) {
                     lastUpdate = now
-                    main.post { if (active === ticket && phase == SpeechPhase.Listening) meter(rms.toFloat()) }
+                    main.post { if (active === ticket && phase == SpeechPhase.Listening) meter(level.toFloat()) }
                 }
             }
         } finally {

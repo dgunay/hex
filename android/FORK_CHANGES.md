@@ -168,6 +168,23 @@ Each setting's commits still use the names it had when it was added. Commit hash
 - **How:** `KeyboardView` measures and lays the button out in its side padding, and sends its touches to
   `StripView.hexTouch`.
 
+### Voice bars across the keyboard (Labs)
+
+- **Switch:** Labs › Keyboard › Voice bars across the keyboard (off).
+- **What:** while a dictation started from Hex button beside the keys (a tap or a hold) records, the strip, the keys' rows and the space beside them give way to the recording bar's dot screen
+  grown to the whole keyboard: bars of dots, tallest in the middle, jump up with your voice and settle back between
+  words, each capped with a bright dot, while light wells up from the bottom and the faint grid brightens as you get
+  louder. A tap on them finishes, as ✓ does. The strip is covered (its room kept, so the keyboard's height doesn't jump);
+  Hex button beside the keys stays on top as a big ✓, with a round 72 dp ✕ that cancels just inside it . A dictation
+  started from the strip's Hex key, and any in portrait (no room for the big button), keeps the strip as usual. The keys come back as transcribing starts. Only the voice's level is known, not its pitches, so the bars are
+  the level shaped into a hill with a little jitter.
+- **How:** `DotBarsView` draws the dots with a tiled shader and eases each bar toward its level by the clock (45 ms
+  up, 200 ms down), each bar with its own wobble, and the tip gliding between dot rows. The level is read in
+  decibels (flat at -60 dB, full at -34 dB), so soft speech shows from its first syllable. The level meter
+  (`MicCapture`) reads the microphone before Labs › Dictation sounds' start-sound muting, so the bars (and the strip's
+  waveform) move from the first moment instead of about half a second later; Whisper still gets the muted audio; `KeyboardView` lays it over the strip and keys and feeds it the
+  level `setLevel` gets.
+
 ## Fixes
 
 The fork's fixes to upstream's code are upstream now (see [Dropped because upstream built it](#dropped-because-upstream-built-it)).

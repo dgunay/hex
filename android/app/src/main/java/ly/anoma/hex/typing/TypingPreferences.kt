@@ -406,6 +406,10 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var hexBeside: Boolean
         get() = prefs.getBoolean(HEX_BESIDE, false)
         set(value) { prefs.edit().putBoolean(HEX_BESIDE, value).apply() }
+    /** Labs › Keyboard › Voice bars across the keyboard: while Hex records, dot bars in the keys' place. Off by default. */
+    var voiceBars: Boolean
+        get() = prefs.getBoolean(VOICE_BARS, false)
+        set(value) { prefs.edit().putBoolean(VOICE_BARS, value).apply() }
     /** Labs › Keyboard › Hold ?123 for the number pad: held for the hold delay on the letters, ?123 opens the symbol page's
      * 10-key pad. Off by default. */
     var holdNumberPad: Boolean
@@ -551,6 +555,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val HOLD_NUMBER_PAD = "holdNumberPad"
         const val DIGIT_SLIPS = "digitSlips"
         const val HEX_BESIDE = "hexBeside"
+        const val VOICE_BARS = "voiceBars"
         const val HEX_KEY_LEFT = "hexKeyLeft"
         const val PRIVATE_FIELD_ICON = "privateFieldIcon"
         const val HOLD_SPACE = "holdSpace"

@@ -2,6 +2,7 @@ package ly.anoma.hex.keyboard
 
 import android.content.Context
 import android.graphics.Rect
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -44,6 +45,34 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         setImageResource(R.drawable.ic_check); imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(R.color.ink))
         visibility = GONE
     }
+    /** Labs › Keyboard › Voice bars across the keyboard: over the keys while Hex records; a tap on it finishes. */
+    private val bars = DotBarsView(context).apply {
+        setBackgroundColor(context.getColor(R.color.keyboard))
+        isClickable = true
+        contentDescription = context.getString(R.string.keyboard_finish_dictation)
+        setOnClickListener { ime.toggleSpeech() }
+        visibility = GONE
+    }
+    /** Voice bars' cancel: a round ✕ next to the big ✓ beside the keys (or at the bars' edge on that side without
+     * it), standing in for the strip's ✕ while the bars cover the strip. */
+    private val barsCancel = FrameLayout(context).apply {
+        isFocusable = true; isClickable = true
+        contentDescription = context.getString(R.string.keyboard_cancel_dictation)
+        background = android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(context.getColor(R.color.pressed)) })
+            addState(intArrayOf(), android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(context.getColor(R.color.modifier)) })
+        }
+        val icon = (28 * resources.displayMetrics.density).toInt()
+        addView(android.widget.ImageView(context).apply {
+            setImageResource(R.drawable.ic_cancel); imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(R.color.ink))
+        }, FrameLayout.LayoutParams(icon, icon, android.view.Gravity.CENTER))
+        setOnClickListener { ime.cancelSpeech() }
+        visibility = GONE
+    }
+    /** The strip's row, which the voice bars cover (and hide) while they show. */
+    private lateinit var stripBox: FrameLayout
     private val beside = FrameLayout(context).apply {
         isFocusable = true; isClickable = true
         contentDescription = context.getString(R.string.keyboard_hex)
@@ -58,9 +87,23 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         addView(besideMark, FrameLayout.LayoutParams(mark, mark, android.view.Gravity.CENTER))
         addView(besideCheck, FrameLayout.LayoutParams(mark * 2 / 3, mark * 2 / 3, android.view.Gravity.CENTER))
         setOnClickListener { ime.toggleSpeech() }
-        setOnTouchListener { v, e -> strip.hexTouch(v, e) }
+        setOnTouchListener { v, e ->
+            // A dictation this button starts (a tap or a hold) is the one Voice bars covers the keyboard for.
+            val idle = !recording()
+            if (e.actionMasked == MotionEvent.ACTION_DOWN && idle) fromBeside = true
+            val handled = strip.hexTouch(v, e)
+            // A touch here that started nothing (slid off, or a hold not yet long enough) leaves the next start to
+            // whichever key makes it.
+            if ((e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) && !recording())
+                fromBeside = false
+            handled
+        }
         visibility = GONE
     }
+    /** Labs › Keyboard › Voice bars across the keyboard: the dictation under way was started from the big Hex button
+     * beside the keys, not the strip's Hex key, so the bars show (with the big button as its ✓). */
+    private var fromBeside = false
+    private fun recording() = phase == SpeechPhase.Opening || phase == SpeechPhase.Listening
 
     init {
         orientation = VERTICAL
@@ -82,7 +125,7 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         }
         setBackgroundColor(context.getColor(R.color.keyboard))
         addView(noteRow, LayoutParams(LayoutParams.MATCH_PARENT, noteRow.rowHeight))
-        addView(FrameLayout(context).apply {
+        addView(FrameLayout(context).also { stripBox = it }.apply {
             addView(strip, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, strip.stripHeight))
             pinyinBar.visibility = GONE
             addView(pinyinBar, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, strip.stripHeight))
@@ -97,7 +140,9 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
             else context.getString(R.string.keyboard_hint_hold))
         // Takes no room in the column: onMeasure and onLayout put it beside the keys, in the padding, which is drawn.
         clipToPadding = false
+        addView(bars, LayoutParams(0, 0))
         addView(beside, LayoutParams(0, 0))
+        addView(barsCancel, LayoutParams(0, 0))
     }
 
     // The system bars' share of each side, and Labs › Keyboard › Keyboard width's space beside the keys on a wide screen.
@@ -116,18 +161,40 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         val shown = !compact && ime.feedback.hexBeside && side >= BESIDE_MIN * density && keys.visibility == VISIBLE
         val wanted = if (shown) VISIBLE else GONE
         if (beside.visibility != wanted) beside.visibility = wanted
+        if (bars.visibility == VISIBLE) {
+            bars.measure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(stripBox.measuredHeight + keys.measuredHeight, MeasureSpec.EXACTLY))
+            val round = MeasureSpec.makeMeasureSpec((CANCEL_SIZE * density).toInt(), MeasureSpec.EXACTLY)
+            barsCancel.measure(round, round)
+        }
         if (shown) beside.measure(MeasureSpec.makeMeasureSpec(minOf(side - 2 * margin, (BESIDE_MAX * density).toInt()), MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec((keys.measuredHeight - 2 * margin).coerceAtLeast(0), MeasureSpec.EXACTLY))
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
-        if (beside.visibility != VISIBLE) return
+        // The bars take the strip, the keys' rows and the space beside them, edge to edge.
+        if (bars.visibility == VISIBLE) bars.layout(0, stripBox.top, r - l, stripBox.top + bars.measuredHeight)
         val margin = (BESIDE_MARGIN * resources.displayMetrics.density).toInt()
+        if (beside.visibility != VISIBLE) {
+            // No big ✓: the ✕ sits at the bars' edge on the Hex key's side, halfway down the keys.
+            if (bars.visibility == VISIBLE) {
+                val c = barsCancel.measuredWidth; val top = keys.top + (keys.measuredHeight - c) / 2
+                val x = if (ime.feedback.hexKeyLeft) barLeft + 2 * margin else width - barRight - 2 * margin - c
+                barsCancel.layout(x, top, x + c, top + c)
+            }
+            return
+        }
         val w = beside.measuredWidth
         // Centred in the space beside the keys, on the Hex key's side.
         val left = if (ime.feedback.hexKeyLeft) barLeft + (side - w) / 2 else (r - l) - paddingRight + (side - w) / 2
         beside.layout(left, keys.top + margin, left + w, keys.top + margin + beside.measuredHeight)
+        // The ✕ just inside the big ✓, halfway down it, over the bars.
+        if (bars.visibility == VISIBLE) {
+            val c = barsCancel.measuredWidth; val top = beside.top + (beside.measuredHeight - c) / 2
+            val x = if (ime.feedback.hexKeyLeft) left + w + 2 * margin else left - 2 * margin - c
+            barsCancel.layout(x, top, x + c, top + c)
+        }
     }
 
     /** Whether these keys are still the size Settings asks for: a new height needs a new view. */
@@ -239,6 +306,21 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         strip.prepare(phase, hint)
         if (!idle) { heldAt = null; closeMenu() }
         strip.status(phase, hint, menu.visibility == VISIBLE, note)
+        val recording = phase == SpeechPhase.Opening || phase == SpeechPhase.Listening
+        if (!recording) fromBeside = false
+        // Only for a dictation the big Hex button started: from the strip's Hex key (and in portrait, where there is no
+        // room for the big button) the strip stays, with its own ✕ and ✓.
+        val barsWanted = if (recording && fromBeside && beside.visibility == VISIBLE && !compact && ime.feedback.voiceBars &&
+            keys.visibility == VISIBLE) VISIBLE else GONE
+        if (bars.visibility != barsWanted) {
+            if (barsWanted == VISIBLE) bars.clear()
+            bars.visibility = barsWanted; barsCancel.visibility = barsWanted
+            // The strip keeps its room (the keyboard's height doesn't jump) under the bars, which take its touches, and
+            // TalkBack skips it. Not INVISIBLE: the strip's Hex key still runs a hold from the big ✓, and reads isShown.
+            stripBox.importantForAccessibility = if (barsWanted == VISIBLE) IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                else IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            requestLayout()
+        }
         besideMark.visibility = if (idle) VISIBLE else GONE
         besideCheck.visibility = if (idle) GONE else VISIBLE
         beside.contentDescription = context.getString(when {
@@ -264,7 +346,7 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
     }
     /** Labs › Keyboard › Hex key on the left changed: the strip moves its Hex key to that end. */
     fun hexKeySideChanged() = strip.placeHexKey()
-    fun setLevel(value: Float) = strip.setLevel(value)
+    fun setLevel(value: Float) { strip.setLevel(value); if (bars.visibility == VISIBLE) bars.push(value) }
     fun flushRollover() = keys.flushRollover()
     fun cancelGestures() { strip.cancelGestures(); keys.cancelGestures() }
     /** The editor went away: the next one starts on the letters. */
@@ -276,5 +358,7 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         const val BESIDE_MIN = 72
         const val BESIDE_MAX = 160
         const val BESIDE_MARGIN = 8
+        /** Labs › Keyboard › Voice bars across the keyboard: its round ✕'s size, in dp. */
+        const val CANCEL_SIZE = 72
     }
 }
