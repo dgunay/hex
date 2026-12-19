@@ -170,6 +170,8 @@
     <string name="learn_fixes_cancel">取消</string>
     <string name="labs_output">输出</string>
     <string name="labs_keyboard">键盘</string>
+    <string name="labs_search">搜索实验功能</string>
+    <string name="labs_search_clear">清除</string>
     <string name="emoji_suggestions">表情符号建议</string>
     <string name="typing_log">输入日志</string>
     <string name="typing_log_detail">在本机记录按键、建议和光标附近的文字，用于查找空格和标点问题。密码和无痕输入框永不记录。最多 200 MB；不会发送到任何地方。可在 Hex 菜单中标记问题。</string>

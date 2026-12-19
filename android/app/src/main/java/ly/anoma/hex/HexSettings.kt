@@ -172,6 +172,8 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
         })
     }
     var licence by rememberSaveable { mutableStateOf("") }
+    // Labs' search: what is typed in its field, kept while the person opens a lab's own page and comes back.
+    var labsQuery by rememberSaveable { mutableStateOf("") }
     var practice by remember { mutableStateOf("") }
     val context = LocalContext.current
     // The activity and the IME write the same preferences.
@@ -576,10 +578,10 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                     Page.Macros -> MacroListPage(typing, revision)
                     Page.EmailAddresses -> EmailAddressesPage(typing, revision)
                     Page.WordsFile -> WordsFilePage(speech, words, revision)
-                    Page.Labs -> {
+                    Page.Labs -> CompositionLocalProvider(LocalLabsQuery provides labsQuery.trim()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Label(stringResource(R.string.labs_dictation), muted = true, size = 14,
-                                mod = Modifier.padding(start = 16.dp))
+                            LabsSearch(labsQuery) { labsQuery = it }
+                            LabsHeading(stringResource(R.string.labs_dictation))
                             Card {
                                 val size = ModelStore.english.megabytes
                                                 // Its line says what the download is and what stays as it was, and is never cut off, however
@@ -683,8 +685,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 // Labs › Dictation sounds: off, dictation is silent and no sound is loaded.
                                 DictationSoundRows(dictationSounds, soundSet, { speech.dictationSounds = it }) { open(Page.Sounds) }
                             }
-                            Label(stringResource(R.string.labs_output), muted = true, size = 14,
-                                mod = Modifier.padding(start = 16.dp))
+                            LabsHeading(stringResource(R.string.labs_output))
                             Card {
                                 Toggle(stringResource(R.string.signature), stringResource(R.string.signature_detail),
                                     signature) { speech.signature = it }
@@ -692,6 +693,8 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                     Rule()
                                     val ink = colorResource(R.color.ink)
                                     val problem = Signature.textProblem(signatureDraft)
+                                    // Its line goes with the switch: a search that leaves the switch out leaves it out too.
+                                    if (labsShows(stringResource(R.string.signature), stringResource(R.string.signature_detail)))
                                     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                                         verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         BasicTextField(value = signatureDraft, onValueChange = {
@@ -713,8 +716,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                         signatureSameLine) { speech.signatureSameLine = it }
                                 }
                             }
-                            Label(stringResource(R.string.labs_keyboard), muted = true, size = 14,
-                                mod = Modifier.padding(start = 16.dp))
+                            LabsHeading(stringResource(R.string.labs_keyboard))
                             Card {
                                 HardwareKeyboardRows(typing, revision) { open(Page.HardwareShortcuts) }
                                 Rule()
@@ -1001,8 +1003,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                             }
                             // Hex Preview and debug builds only.
                             if (BuildConfig.DIAGNOSTICS) {
-                                Label(stringResource(R.string.labs_troubleshooting), muted = true, size = 14,
-                                    mod = Modifier.padding(start = 16.dp))
+                                LabsHeading(stringResource(R.string.labs_troubleshooting))
                                 Card {
                                     Entry(stringResource(R.string.diagnostics), stringResource(R.string.diagnostics_detail),
                                         action = { open(Page.Diagnostics) })
@@ -1121,13 +1122,53 @@ private fun reflow(lines: List<String>) = buildString {
     }
 }
 @Composable internal fun Action(text: String, onClick: () -> Unit) {
+    if (!labsShows(text)) return
     Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center) { Label(text, weight = FontWeight.Medium, size = 15) }
+}
+/** Labs' search ([LabsSearch]): the words typed in its field, trimmed, on the Labs page; empty everywhere else. */
+internal val LocalLabsQuery = compositionLocalOf { "" }
+/** Whether a settings row titled [title] with [note] under it shows: always, unless Labs is being searched and some
+ * word of the search is in neither, whatever its case. */
+@Composable internal fun labsShows(title: String, note: String? = null): Boolean {
+    val query = LocalLabsQuery.current
+    return query.isEmpty() || LabsSearch.matches(query, title, note)
+}
+internal object LabsSearch {
+    fun matches(query: String, vararg text: String?): Boolean {
+        val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val haystack = text.filterNotNull().joinToString(" ").lowercase()
+        return words.all { it in haystack }
+    }
+}
+/** A Labs section's heading (Dictation, Output, Keyboard…), which a search leaves out: its matches stand on their own. */
+@Composable private fun LabsHeading(text: String) {
+    if (LocalLabsQuery.current.isNotEmpty()) return
+    Label(text, muted = true, size = 14, mod = Modifier.padding(start = 16.dp))
+}
+/** The field at the top of Labs: typing in it leaves only the labs whose name or description holds every word. */
+@Composable private fun LabsSearch(query: String, change: (String) -> Unit) {
+    val ink = colorResource(R.color.ink)
+    Card {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicTextField(value = query, onValueChange = change, singleLine = true,
+                modifier = Modifier.weight(1f).padding(16.dp),
+                textStyle = TextStyle(color = ink, fontFamily = inter, fontSize = 16.sp),
+                cursorBrush = SolidColor(ink), decorationBox = { field ->
+                    Box { if (query.isEmpty()) Label(stringResource(R.string.labs_search), muted = true); field() }
+                })
+            if (query.isNotEmpty()) CompositionLocalProvider(LocalLabsQuery provides "") {
+                Action(stringResource(R.string.labs_search_clear)) { change("") }
+            }
+        }
+    }
 }
 @Composable internal fun Card(mod: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(mod.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colorResource(R.color.sheet)), content = content)
 }
 @Composable internal fun Rule() {
+    // Searching Labs: the rows that match stand alone, so the rules between rows go.
+    if (LocalLabsQuery.current.isNotEmpty()) return
     Spacer(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(colorResource(R.color.rule)))
 }
 @Composable private fun RowScope.RowTitle(title: String, note: String?, noteLines: Int = 2, titleLines: Int = 1) {
@@ -1138,6 +1179,7 @@ private fun reflow(lines: List<String>) = buildString {
 }
 @Composable internal fun Entry(title: String, note: String? = null, value: String = "›", action: (() -> Unit)? = null,
                                titleLines: Int = 1, noteLines: Int = 2) {
+    if (!labsShows(title, note)) return
     val click = if (action != null) Modifier.clickable(role = Role.Button, onClick = action) else Modifier
     Row(Modifier.fillMaxWidth().then(click).heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1151,6 +1193,7 @@ private fun reflow(lines: List<String>) = buildString {
 @Composable internal fun SettingSlider(title: String, value: Int, range: IntRange, step: Int = 10, indented: Boolean = false,
                                        last: Boolean = false, label: (Int) -> String = { "$it%" }, finished: (() -> Unit)? = null,
                                        change: (Int) -> Unit) {
+    if (!labsShows(title)) return
     var shown by remember(value) { mutableIntStateOf(value) }
     Column(Modifier.fillMaxWidth().padding(start = if (indented) 40.dp else 16.dp, end = 16.dp,
         top = if (indented) 0.dp else 10.dp, bottom = if (indented && last) 10.dp else 4.dp)) {
@@ -1168,6 +1211,7 @@ private fun reflow(lines: List<String>) = buildString {
 }
 @Composable internal fun Toggle(title: String, note: String?, on: Boolean, enabled: Boolean = true, noteLines: Int = 2,
                                 change: (Boolean) -> Unit) {
+    if (!labsShows(title, note)) return
     Row(Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = change)
         .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

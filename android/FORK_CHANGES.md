@@ -168,6 +168,17 @@ Each setting's commits still use the names it had when it was added. Commit hash
 - **How:** `KeyboardView` measures and lays the button out in its side padding, and sends its touches to
   `StripView.hexTouch`.
 
+### Search in Labs
+
+- **Where:** a "Search labs" field at the top of Settings › Labs. Always there (it is how labs are found, so it is no
+  lab itself).
+- **What:** typing leaves only the switches and rows whose name or description holds every word typed, whatever its
+  case ("cvv" finds Number pad for card codes by its description); section headings and dividers step aside while
+  searching, and Clear empties the field. The search stays while a lab's own page is open and back.
+- **How:** `LocalLabsQuery` carries the search to `Toggle`, `Entry`, `SettingSlider` and `Action`, which leave out a row
+  that doesn't match (`LabsSearch.matches`); `Rule` and the Labs headings leave themselves out while searching.
+- **Tests:** `LabsSearchTest`.
+
 ### Voice bars across the keyboard (Labs)
 
 - **Switch:** Labs › Keyboard › Voice bars across the keyboard (off).

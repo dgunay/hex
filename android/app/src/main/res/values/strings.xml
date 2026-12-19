@@ -197,6 +197,8 @@
     <string name="learn_fixes_cancel">Cancel</string>
     <string name="labs_output">Output</string>
     <string name="labs_keyboard">Keyboard</string>
+    <string name="labs_search">Search labs</string>
+    <string name="labs_search_clear">Clear</string>
     <string name="emoji_suggestions">Emoji suggestions</string>
     <string name="typing_log">Typing log</string>
     <string name="typing_log_detail">Keep a log of keys, suggestions and the text around the cursor on this phone, to find spacing and punctuation mistakes. Password fields and incognito fields are never logged. Up to 200 MB; nothing is sent anywhere. Mark a problem from the Hex menu.</string>
