@@ -290,6 +290,10 @@ internal class SpeechPreferences(private val context: Context) {
     var soundVolume: Int
         get() = prefs.getInt("soundVolume", 100).coerceIn(5, 100)
         set(value) { prefs.edit().putInt("soundVolume", value.coerceIn(5, 100)).apply() }
+    /** Labs › Dictation › Always use the phone's microphone: a connected headset's is left alone. Off by default. */
+    var phoneMicrophone: Boolean
+        get() = prefs.getBoolean("phoneMicrophone", false)
+        set(value) { prefs.edit().putBoolean("phoneMicrophone", value).apply() }
     fun options(nextEnglish: Boolean?): SpeechOptions {
         val translated = translation && translatable && (nextEnglish ?: true)
         // A translated dictation is English the model wrote: nothing learned applies to it, and it hints nothing.

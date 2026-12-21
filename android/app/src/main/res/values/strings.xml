@@ -555,6 +555,8 @@
     <string name="speech_recognizer_detail">Apps that use Android’s speech recognizer, such as a voice assistant or the app for your smart glasses, can use Hex instead of Google. Hex listens until you stop talking, through your Bluetooth headset when one is connected, even with the screen off, and sends back the text. Choose Hex in that app, or as the phone’s voice input where Android offers it. Gboard’s mic doesn’t ask Android, so it keeps Google’s voice typing: to dictate with Hex while Gboard types, turn on Voice-only mode in Keyboard below.</string>
     <string name="quick_dictation_detail">Adds a Hex tile to Quick Settings. Tap it in any app, speak, and Hex copies the text for you to paste. For apps where Hex can’t be your keyboard, such as work apps.</string>
     <!-- Labs › Dictation sounds: desktop Hex's sound sets, with its names. -->
+    <string name="phone_microphone">Always use the phone’s microphone</string>
+    <string name="phone_microphone_detail">Dictate into the phone even with earbuds or a headset connected. Off, Hex uses a Bluetooth headset’s microphone when one is connected. Speech recognizer for apps still uses the headset.</string>
     <string name="dictation_sounds">Dictation sounds</string>
     <string name="dictation_sounds_detail">A sound when Hex starts listening, when you finish, when you cancel and when a dictation fails, and another when slow text arrives. Silent and vibrate mute them.</string>
     <string name="dictation_sound">Sound</string>

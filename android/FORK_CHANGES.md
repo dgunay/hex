@@ -571,6 +571,19 @@ These are listed with their features; the bugs aren't in upstream's code.
   Dictation sounds used, so a level set there carries over.
 - **Commit:** Android: Dictation sounds volume (Labs).
 
+### Always use the phone's microphone (Labs)
+
+- **Switch:** Labs › Dictation › Always use the phone's microphone (off).
+- **What:** dictation records from the phone even with earbuds or a headset connected. Upstream switches to a connected
+  Bluetooth headset's microphone, with no way to choose.
+- **Why:** headset microphones often send call-quality audio, and opening the Bluetooth call route takes a moment and
+  drops music to call quality.
+- **How:** `MicCapture.record` skips `setCommunicationDevice` and asks for the built-in microphone with
+  `AudioRecord.setPreferredDevice` (the one Android calls "bottom", else the first). Read as each dictation starts.
+- **Limits:** a preferred device is a request, so Android can still route elsewhere. Speech recognizer for apps ignores
+  the switch: its apps, such as smart glasses, are used with the phone away.
+- **Commit:** Android: Always use the phone's microphone (Labs).
+
 ## Dropped because upstream built it
 
 - **A clause mark takes autocorrect's space** ("keyboadr", space, "." gave "keyboard." instead of "keyboard .").

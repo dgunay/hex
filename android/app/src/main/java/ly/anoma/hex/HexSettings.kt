@@ -297,6 +297,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     // Labs › Dictation › Speech recognizer for apps is the recognition service's enabled state, not a preference.
     var speechRecognizer by remember { mutableStateOf(SpeechRecognizerLab.enabled(context)) }
     val dictationSounds = remember(revision) { speech.dictationSounds }
+    var phoneMicrophone by remember(revision) { mutableStateOf(speech.phoneMicrophone) }
     val soundSet = remember(revision) { speech.soundSet }
     val keyColors = remember(revision) { typing.keyColors }
     val keyColor = remember(revision) { typing.keyColor }
@@ -681,6 +682,10 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                     speechRecognizer, noteLines = Int.MAX_VALUE) {
                                     SpeechRecognizerLab.setEnabled(context, it); speechRecognizer = it
                                 }
+                                Rule()
+                                // Labs › Always use the phone's microphone: off, a connected Bluetooth headset's is used.
+                                Toggle(stringResource(R.string.phone_microphone), stringResource(R.string.phone_microphone_detail),
+                                    phoneMicrophone, noteLines = Int.MAX_VALUE) { speech.phoneMicrophone = it; phoneMicrophone = it }
                                 Rule()
                                 // Labs › Dictation sounds: off, dictation is silent and no sound is loaded.
                                 DictationSoundRows(dictationSounds, soundSet, { speech.dictationSounds = it }) { open(Page.Sounds) }

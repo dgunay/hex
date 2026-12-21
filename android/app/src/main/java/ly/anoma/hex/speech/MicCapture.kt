@@ -173,6 +173,8 @@ internal class MicCapture(
         @Volatile var startSounded = false
         var stopSoundAt = 0L
         var failed = false
+        /** Labs › Always use the phone's microphone, as it was when the dictation started. */
+        var phoneMic = false
     }
     private val main = Handler(Looper.getMainLooper())
     private val recorder = Executors.newSingleThreadExecutor { Thread(it, "Hex dictation") }
@@ -194,6 +196,8 @@ internal class MicCapture(
     fun start(options: SpeechOptions, field: Int = 0, end: SpeechEnd? = null, audio: Context? = null) {
         if (active != null) return
         val ticket = Ticket(options, field, end, audio)
+        // Speech recognizer for apps keeps the headset: its apps (smart glasses, assistants) are used with the phone away.
+        ticket.phoneMic = place != DictationPlace.Recognizer && SpeechPreferences(context).phoneMicrophone
         DictationSounds.prepare(context)?.let { ticket.sounds = true; ticket.guardMs = it; ticket.startPending = true }
         active = ticket
         publish(SpeechPhase.Opening)
@@ -398,7 +402,15 @@ internal class MicCapture(
                 hasFocus = runCatching {
                     audioManager?.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
                 }.getOrDefault(false)
-                val btComm = runCatching {
+                // Labs › Always use the phone's microphone: no Bluetooth call route is opened, and a wired headset's
+                // microphone is passed over too.
+                if (ticket.phoneMic) runCatching {
+                    val mics = audioManager?.getDevices(AudioManager.GET_DEVICES_INPUTS).orEmpty()
+                        .filter { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
+                    // A phone may list a second one on its back; the one you speak into is "bottom".
+                    (mics.firstOrNull { it.address == "bottom" } ?: mics.firstOrNull())?.let(record::setPreferredDevice)
+                }
+                val btComm = if (ticket.phoneMic) null else runCatching {
                     audioManager?.availableCommunicationDevices?.firstOrNull {
                         it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
                     }
