@@ -1,5 +1,6 @@
 package ly.anoma.hex.stickers
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -31,6 +32,22 @@ class StickerRulesTest {
         assertTrue(StickerRules.mayHoldDetails("image/png", png + chunk("IHDR", 13) + chunk("eXIf", 5)))
         // A chunk that claims a huge length ends the look, it doesn't loop or throw.
         assertFalse(StickerRules.mayHoldDetails("image/png", png + bytes(0xFF, 0xFF, 0xFF, 0xFF) + "IDAT".toByteArray()))
+    }
+
+    @Test fun whatFollowsTheImageIsCutOff() {
+        val note = "SEFH{filename: 1700000000000.png}SEFT".toByteArray()
+        val gif = "GIF89a".toByteArray() + bytes(1, 0, 1, 0, 0x80, 0, 0) + ByteArray(6) + // a table of two colors
+            bytes(0x21, 0xF9, 4, 0, 0x3B, 0, 0, 0) + // an extension with the end's byte inside
+            bytes(0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 1, 0, 0x3B)
+        val webp = "RIFF".toByteArray() + bytes(8, 0, 0, 0) + "WEBPVP8 ".toByteArray()
+        val whole = mapOf("image/png" to png + chunk("IHDR", 13) + chunk("IDAT", 5) + chunk("IEND", 0), "image/gif" to gif, "image/webp" to webp)
+        for ((type, image) in whole) {
+            assertArrayEquals(type, image, StickerRules.trimmed(type, image + note))
+            assertArrayEquals(type, image, StickerRules.trimmed(type, image))
+            // Cut short: left as it is, without a throw.
+            for (n in 0 until image.size) assertArrayEquals(type, image.copyOf(n), StickerRules.trimmed(type, image.copyOf(n)))
+        }
+        assertArrayEquals(note, StickerRules.trimmed(null, note))
     }
 
     @Test fun aFieldGetsWhatItTakes() {

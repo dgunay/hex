@@ -71,8 +71,9 @@ internal object Stickers {
 
     /** Reads and keeps [uri]'s image; with [cutoutsOnly], only if it has a see-through background. On [work]. */
     fun save(context: Context, uri: Uri, cutoutsOnly: Boolean = false): StickerSave {
-        val bytes = try { read(context, uri) } catch (_: Exception) { return StickerSave.Unreadable } ?: return StickerSave.TooLarge
-        val type = StickerRules.sniff(bytes)
+        val sent = try { read(context, uri) } catch (_: Exception) { return StickerSave.Unreadable } ?: return StickerSave.TooLarge
+        val type = StickerRules.sniff(sent)
+        val bytes = StickerRules.trimmed(type, sent)
         if (cutoutsOnly && type == StickerRules.JPEG) return StickerSave.NotCutout // never see-through
         var animated = false
         var width = 0
@@ -88,7 +89,7 @@ internal object Stickers {
         val clear = clearPixels(picture)
         if (cutoutsOnly && !StickerRules.cutout(clear, picture.width.toLong() * picture.height)) return StickerSave.NotCutout
         val transparent = clear > 0
-        val image = StickerImage(type, bytes.size, width, height, animated, transparent)
+        val image = StickerImage(type, sent.size, width, height, animated, transparent)
         val name = MessageDigest.getInstance("SHA-256").digest(bytes).take(12).joinToString("") { "%02x".format(it) }
         val folder = folder(context).apply { mkdirs() }
         list(context).firstOrNull { it.nameWithoutExtension == name }?.let {

@@ -552,7 +552,8 @@ These are listed with their features; the bugs aren't in upstream's code.
 - **Limits:** the app decides how a sticker looks, often as a picture. A field that declares no image types (Chrome's
   web pages, for one) takes none, and the keyboard says so. Animated stickers show still on the keyboard. No names,
   search or packs. The stickers aren't backed up, as the app allows no backups. Tested with Gboard on the Android 17
-  emulator; Samsung Keyboard is untested.
+  emulator; Samsung Keyboard sends its stickers too (a still one checked on a Fold), each with a note of the time after
+  the image's end, which Hex cuts off so the same sticker is kept once.
 - **Commits:** Android Keyboard: Stickers, collected from any keyboard or app (Labs); Android Keyboard: Save copied
   stickers by themselves (Labs).
 

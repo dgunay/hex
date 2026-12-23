@@ -27,6 +27,50 @@ internal object StickerRules {
         else -> null
     }
 
+    /** [b] without what follows the image itself. Samsung Keyboard adds a note after each sticker's end with the time it
+     * was sent, so the same sticker would never be the same file twice, and the note would go along when it is sent on.
+     * Left whole when its end isn't found, and for a JPEG, which is drawn again anyway. */
+    fun trimmed(type: String?, b: ByteArray): ByteArray {
+        val end = when (type) { PNG -> pngEnd(b); WEBP -> webpEnd(b); GIF -> gifEnd(b); else -> null }
+        return if (end == null || end >= b.size) b else b.copyOf(end.toInt())
+    }
+
+    private fun pngEnd(b: ByteArray): Long? {
+        var at = 8L
+        while (at + 12 <= b.size) {
+            val i = at.toInt()
+            at += 12 + (0..3).fold(0L) { n, k -> (n shl 8) or (b[i + k].toLong() and 0xFF) }
+            if (b.starts(i + 4, 0x49, 0x45, 0x4E, 0x44)) return at
+        }
+        return null
+    }
+
+    private fun webpEnd(b: ByteArray): Long? {
+        if (b.size < 12) return null
+        val size = (3 downTo 0).fold(0L) { n, k -> (n shl 8) or (b[4 + k].toLong() and 0xFF) }
+        return (8 + size + (size and 1)).takeIf { size >= 4 }
+    }
+
+    /** Past the header and color table, a GIF is blocks: 0x21 an extension, 0x2C a picture, 0x3B the end. */
+    private fun gifEnd(b: ByteArray): Long? {
+        fun at(i: Int) = b.getOrNull(i)?.let { it.toInt() and 0xFF }
+        fun table(flags: Int) = if (flags and 0x80 != 0) 3 shl ((flags and 7) + 1) else 0
+        var i = 13 + table(at(10) ?: return null)
+        while (true) {
+            i += when (at(i)) {
+                0x3B -> return i + 1L
+                0x21 -> 2
+                0x2C -> 11 + table(at(i + 9) ?: return null) // the picture's header, table and first code size
+                else -> return null
+            }
+            while (true) {
+                val n = at(i) ?: return null
+                i += 1 + n
+                if (n == 0) break
+            }
+        }
+    }
+
     /** Whether a still image's bytes may hold a photo's details (where and when it was taken), so it is drawn again
      * without them: every JPEG, a WebP that says it has EXIF or XMP, a PNG with an eXIf or text chunk. */
     fun mayHoldDetails(type: String, b: ByteArray) = when (type) {
