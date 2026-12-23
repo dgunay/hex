@@ -54,6 +54,15 @@ internal object StickerRules {
         else -> null
     }
 
+    /** Save copied stickers: whether a copy is looked at at all, from its description alone. An image only, never one
+     * marked sensitive or Hex's own, nor one copied in a password field or a field that asks not to be learned from. */
+    fun looksAt(isImage: Boolean, sensitive: Boolean, own: Boolean, secureField: Boolean, noLearning: Boolean) =
+        isImage && !sensitive && !own && !secureField && !noLearning
+
+    /** Whether an image with [clear] see-through pixels of [total] is a cutout: at least one in twenty, so a window
+     * screenshot, see-through only in its rounded corners, isn't one. */
+    fun cutout(clear: Long, total: Long) = total > 0 && clear * 20 >= total
+
     private fun matches(pattern: String, type: String): Boolean {
         val p = pattern.trim().lowercase()
         return p == type || p == "*/*" || (p.endsWith("/*") && type.startsWith(p.dropLast(1)))

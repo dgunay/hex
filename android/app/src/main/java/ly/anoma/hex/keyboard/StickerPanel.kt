@@ -62,7 +62,15 @@ internal class StickerPanel(context: Context, private val ime: HexKeyboard, priv
         addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
-    fun open() { load(); grid.setSelection(0); idle() }
+    fun open() { load(); grid.setSelection(0); idle(); offerUndo() }
+
+    /** The sticker Save copied stickers kept since the panel was last open: said once, with Undo. */
+    private fun offerUndo() {
+        val file = Stickers.fromCopy?.takeIf { it in files } ?: return
+        Stickers.fromCopy = null
+        hint.text = context.getString(R.string.keyboard_stickers_copy_kept)
+        offer(first, R.string.words_undo) { Stickers.remove(context, file); load(); idle() }
+    }
 
     private fun load() { files = Stickers.list(context); cells.notifyDataSetChanged() }
 

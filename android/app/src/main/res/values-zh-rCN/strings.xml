@@ -341,6 +341,9 @@
     <string name="stickers">贴纸</string>
     <string name="stickers_detail">从表情面板的按键或 Hex 菜单发送你自己的贴纸。可从其他键盘收集、把图片分享到 Hex，或保存复制的图片。关闭后仍会保留。</string>
     <string name="stickers_list">你的贴纸</string>
+    <string name="stickers_from_copies">保存复制的贴纸</string>
+    <string name="stickers_from_copies_detail">复制带透明背景的图片（例如 Google 相册中的抠图）时，Hex 会将其保存为贴纸，不会保存普通照片和截图。仅在 Hex 是当前键盘时有效。</string>
+    <string name="keyboard_stickers_copy_kept">已保存你复制的贴纸。</string>
     <string name="stickers_intro">点按输入框，切换到其他键盘，把贴纸发送到这里，Hex 会逐个保存。也可以从其他应用把图片分享到 Hex。贴纸只保存在这台手机上。</string>
     <string name="stickers_box_hint">把贴纸发送到这里</string>
     <string name="stickers_switch_keyboard">切换键盘</string>

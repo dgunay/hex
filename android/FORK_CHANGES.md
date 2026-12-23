@@ -530,13 +530,19 @@ These are listed with their features; the bugs aren't in upstream's code.
 - **Switch:** Labs › Keyboard › Stickers (off). With it on, a row below it, Your stickers, opens their page.
 - **What:** your own stickers on the keyboard, from any keyboard or app that can send an image. A sticker key in the
   emoji panel, or Stickers in the Hex menu, opens them in the keys' place, the last used first. A tap sends one, a hold
-  offers to remove it. There are three ways in:
+  offers to remove it. There are four ways in:
   - **Your stickers' box:** switch to Gboard, Samsung Keyboard or another keyboard there and send its stickers to the
     box. Hex keeps each one, and a line says what arrived: type, size, animated or still, see-through or not.
   - **Share:** Save sticker in Android's share sheet, for one image or up to 50.
   - **Copy:** with an image copied, the stickers offer Save copied image. The image is read only then.
+  - **Copy, by itself:** Save copied stickers (a second switch under Stickers, off) keeps a copied image as it is
+    copied if at least 5% of it is see-through, such as a Google Photos cutout. The sticker panel says so, with
+    Undo, the next time it opens. Photos and screenshots are left alone. Works while Hex is the phone's keyboard,
+    shown or not; never for a copy marked sensitive or made in a password or private field.
 - **Why:** a keyboard's stickers, such as Samsung's, can't be used from another keyboard, and there is no way for Hex to
   read them. Every keyboard does send them to a text box that takes images, so Hex offers one.
+  Checked on a Galaxy Z Fold: Sticker Center's store, panel and service all need permissions only apps signed by Samsung
+  or built into the phone can hold, adb's shell has none of them, and the packs aren't in its app files.
 - **How:** the box is an `EditText` with `setOnReceiveContentListener("image/*")`, which is what makes keyboards offer
   stickers. `Stickers` keeps each image in Hex's private files under its hash (300 at most, 10 MB each), as it came if
   it can. A still over 1024 px, a type apps don't take, and any image that may carry photo details such as where it was
@@ -547,7 +553,8 @@ These are listed with their features; the bugs aren't in upstream's code.
   web pages, for one) takes none, and the keyboard says so. Animated stickers show still on the keyboard. No names,
   search or packs. The stickers aren't backed up, as the app allows no backups. Tested with Gboard on the Android 17
   emulator; Samsung Keyboard is untested.
-- **Commit:** Android Keyboard: Stickers, collected from any keyboard or app (Labs).
+- **Commits:** Android Keyboard: Stickers, collected from any keyboard or app (Labs); Android Keyboard: Save copied
+  stickers by themselves (Labs).
 
 ### Pinyin (Labs)
 

@@ -43,6 +43,24 @@ class StickerRulesTest {
         assertNull(StickerRules.sendAs("image/png", emptyList()))
     }
 
+    @Test fun onlyAnOrdinaryCopiedImageIsLookedAt() {
+        assertTrue(StickerRules.looksAt(isImage = true, sensitive = false, own = false, secureField = false, noLearning = false))
+        assertFalse(StickerRules.looksAt(isImage = false, sensitive = false, own = false, secureField = false, noLearning = false))
+        assertFalse(StickerRules.looksAt(isImage = true, sensitive = true, own = false, secureField = false, noLearning = false))
+        assertFalse(StickerRules.looksAt(isImage = true, sensitive = false, own = true, secureField = false, noLearning = false))
+        assertFalse(StickerRules.looksAt(isImage = true, sensitive = false, own = false, secureField = true, noLearning = false))
+        assertFalse(StickerRules.looksAt(isImage = true, sensitive = false, own = false, secureField = false, noLearning = true))
+    }
+
+    @Test fun aCutoutIsMoreThanRoundedCorners() {
+        assertTrue(StickerRules.cutout(clear = 60_000, total = 250_000))
+        assertTrue(StickerRules.cutout(clear = 5, total = 100))
+        // A 1080 × 2400 window with 100 px corners.
+        assertFalse(StickerRules.cutout(clear = 8_600, total = 1080L * 2400))
+        assertFalse(StickerRules.cutout(clear = 0, total = 100))
+        assertFalse(StickerRules.cutout(clear = 0, total = 0))
+    }
+
     @Test fun extensionsGoBothWays() {
         for (t in listOf("image/png", "image/gif", "image/jpeg", "image/webp")) assertEquals(t, StickerRules.typeOf(StickerRules.extension(t)))
         assertNull(StickerRules.typeOf("part"))

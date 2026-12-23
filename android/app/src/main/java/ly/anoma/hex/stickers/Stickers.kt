@@ -29,7 +29,9 @@ internal data class StickerImage(val type: String?, val bytes: Int, val width: I
                                  val animated: Boolean, val transparent: Boolean)
 
 internal sealed interface StickerSave {
-    data class Saved(val image: StickerImage, val already: Boolean) : StickerSave
+    data class Saved(val image: StickerImage, val already: Boolean, val file: File) : StickerSave
+    /** A copied photo or screenshot, which Save copied stickers leaves alone. */
+    data object NotCutout : StickerSave
     data object TooLarge : StickerSave
     data object Unreadable : StickerSave
     data object Full : StickerSave
@@ -57,10 +59,21 @@ internal object Stickers {
         it.scheme == ContentResolver.SCHEME_CONTENT && it.authority?.substringAfterLast('@')?.startsWith(context.packageName) == false
     }
 
-    /** Reads and keeps [uri]'s image. On [work]. */
-    fun save(context: Context, uri: Uri): StickerSave {
+    /** The sticker Save copied stickers kept last, until the sticker panel has offered to undo it. In memory only, and
+     * only on the main thread. */
+    var fromCopy: File? = null
+
+    private fun seen(context: Context) = context.getSharedPreferences("stickers", Context.MODE_PRIVATE)
+    /** When the newest copy Save copied stickers has looked at was made. Kept, so a copy is looked at once however often
+     * Hex restarts, and an undone sticker stays gone. */
+    fun lookedAt(context: Context) = seen(context).getLong("copy", 0)
+    fun looked(context: Context, at: Long) = seen(context).edit().putLong("copy", at).apply()
+
+    /** Reads and keeps [uri]'s image; with [cutoutsOnly], only if it has a see-through background. On [work]. */
+    fun save(context: Context, uri: Uri, cutoutsOnly: Boolean = false): StickerSave {
         val bytes = try { read(context, uri) } catch (_: Exception) { return StickerSave.Unreadable } ?: return StickerSave.TooLarge
         val type = StickerRules.sniff(bytes)
+        if (cutoutsOnly && type == StickerRules.JPEG) return StickerSave.NotCutout // never see-through
         var animated = false
         var width = 0
         var height = 0
@@ -72,13 +85,15 @@ internal object Stickers {
                 if (scale < 1f) decoder.setTargetSize((width * scale).toInt().coerceAtLeast(1), (height * scale).toInt().coerceAtLeast(1))
             }
         } catch (_: Exception) { return StickerSave.Unreadable } catch (_: OutOfMemoryError) { return StickerSave.TooLarge }
-        val transparent = transparent(picture)
+        val clear = clearPixels(picture)
+        if (cutoutsOnly && !StickerRules.cutout(clear, picture.width.toLong() * picture.height)) return StickerSave.NotCutout
+        val transparent = clear > 0
         val image = StickerImage(type, bytes.size, width, height, animated, transparent)
         val name = MessageDigest.getInstance("SHA-256").digest(bytes).take(12).joinToString("") { "%02x".format(it) }
         val folder = folder(context).apply { mkdirs() }
         list(context).firstOrNull { it.nameWithoutExtension == name }?.let {
             it.setLastModified(System.currentTimeMillis()); version++
-            return StickerSave.Saved(image, already = true)
+            return StickerSave.Saved(image, already = true, it)
         }
         if (list(context).size >= StickerRules.MAX_STICKERS) return StickerSave.Full
         // Kept as it came when it can be; a large still, a kind apps don't take, or a photo that may say where it was
@@ -91,9 +106,10 @@ internal object Stickers {
                 if (asIs) out.write(bytes)
                 else picture.compress(if (transparent) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 92, out)
             }
-            if (!part.renameTo(File(folder, "$name.${StickerRules.extension(kept)}"))) return StickerSave.Unreadable
+            val file = File(folder, "$name.${StickerRules.extension(kept)}")
+            if (!part.renameTo(file)) return StickerSave.Unreadable
             version++
-            StickerSave.Saved(image, already = false)
+            StickerSave.Saved(image, already = false, file)
         } catch (_: java.io.IOException) { StickerSave.Unreadable } finally { part.delete() }
     }
 
@@ -111,10 +127,10 @@ internal object Stickers {
         }
     }
 
-    private fun transparent(b: Bitmap): Boolean {
-        if (!b.hasAlpha()) return false
+    private fun clearPixels(b: Bitmap): Long {
+        if (!b.hasAlpha()) return 0
         val row = IntArray(b.width)
-        return (0 until b.height).any { y -> b.getPixels(row, 0, b.width, 0, y, b.width, 1); row.any { Color.alpha(it) < 128 } }
+        return (0 until b.height).sumOf { y -> b.getPixels(row, 0, b.width, 0, y, b.width, 1); row.count { Color.alpha(it) < 128 }.toLong() }
     }
 
     fun remove(context: Context, file: File) {

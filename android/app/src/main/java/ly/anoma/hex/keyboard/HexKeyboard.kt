@@ -62,6 +62,7 @@ import ly.anoma.hex.speech.Spoken
 import ly.anoma.hex.speech.keepAwake
 import ly.anoma.hex.speech.swipeUnreadableIn
 import ly.anoma.hex.speech.typingLayout
+import ly.anoma.hex.stickers.StickerRules
 import ly.anoma.hex.stickers.StickerSave
 import ly.anoma.hex.stickers.Stickers
 import ly.anoma.hex.typing.AdaptiveTouchStore
@@ -243,6 +244,11 @@ class HexKeyboard : InputMethodService() {
         if (key == TypingPreferences.PRIVATE_FIELD_ICON) view?.toolsChanged()
         if (key == TypingPreferences.USE_IMPORTED_WORDS || key == TypingPreferences.IMPORTED_WORDS) engine.personalWordsChanged()
         if (key == TypingPreferences.CLIPBOARD_HISTORY) clipKeeper.sync()
+        if (key == TypingPreferences.STICKERS || key == TypingPreferences.STICKERS_FROM_COPIES) {
+            // Turned on: only what is copied from now on.
+            if (!stickerCopies.listening) Stickers.looked(this, System.currentTimeMillis())
+            stickerCopies.sync()
+        }
         if (key == TypingPreferences.OFFER_COPIED || key == TypingPreferences.CLIPBOARD_HISTORY ||
             key == TypingPreferences.CLIPBOARD_KEYS) view?.toolsChanged()
         if (key == TypingPreferences.TYPING_LOG) typingLogChanged()
@@ -295,6 +301,39 @@ class HexKeyboard : InputMethodService() {
     private var inField = false
     private fun keepClip() = ClipboardHistory.copied(this, clipboard.primaryClipDescription, { clipboard.primaryClip },
         secureField = inField && engine.secure, noLearning = inField && !engine.learnsTyping)
+    // Labs › Keyboard › Stickers › Save copied stickers: the same listening, for images. Off, nothing listens or reads.
+    private val stickerCopied: ClipboardManager.OnPrimaryClipChangedListener =
+        ClipboardManager.OnPrimaryClipChangedListener { stickerCopies.copied() }
+    private val stickerCopies: ClipboardKeeper = ClipboardKeeper(enabled = { feedback.stickers && feedback.stickersFromCopies },
+        listen = { on -> if (on) clipboard.addPrimaryClipChangedListener(stickerCopied) else clipboard.removePrimaryClipChangedListener(stickerCopied) },
+        read = ::keepSticker, forget = {})
+    /** A copied cutout is kept, and the sticker panel says so with Undo the next time it opens: the keyboard is usually
+     * hidden during a copy, and Android drops a toast from an app without the notification permission then. Any other
+     * image is left alone. */
+    private fun keepSticker() {
+        val description = clipboard.primaryClipDescription ?: return
+        // First, so a copy passed over in a password field isn't taken up in the next field.
+        val at = description.timestamp
+        if (at <= Stickers.lookedAt(this)) return
+        Stickers.looked(this, at)
+        val extras = description.extras
+        if (!StickerRules.looksAt(description.hasMimeType("image/*"),
+                sensitive = ClipboardRules.sensitive { extras?.getBoolean(it) == true },
+                own = ClipboardRules.own { extras?.getBoolean(it) == true },
+                secureField = inField && engine.secure, noLearning = inField && !engine.learnsTyping)) return
+        val uris = Stickers.images(this, clipboard.primaryClip)
+        Stickers.work.execute {
+            val saves = uris.map { Stickers.save(this, it, cutoutsOnly = true) }
+            mainExecutor.execute {
+                val new = saves.filterIsInstance<StickerSave.Saved>().filter { !it.already }
+                if (new.isNotEmpty()) Stickers.fromCopy = new.last().file
+                // Otherwise (a photo, say) the panel still offers Save copied image for it.
+                if (saves.any { it is StickerSave.Saved }) stickerKept = at
+            }
+        }
+    }
+    /** The copy kept by itself last (its time), so the panel doesn't offer to save it again. */
+    private var stickerKept = 0L
     // Expired texts leave the file when they expire, not when someone next looks: a timer for the earliest expiry while
     // this process lives (none while nothing unpinned is kept), and a purge as the keyboard starts and each time it
     // shows. The timer counts only while the phone is awake and never sees a clock moved on, so the screen coming on and
@@ -343,7 +382,7 @@ class HexKeyboard : InputMethodService() {
         // The lab off is the keyboard it always was: never touch the system's subtype list for it.
         if (feedback.voiceOnly) VoiceOnly.setEnabled(this, true)
         collapsed = opensCollapsed()
-        clipKeeper.sync()
+        clipKeeper.sync(); stickerCopies.sync()
         ClipboardHistory.changed = { expiry.post(expire) }
         expireClips()
     }
@@ -504,6 +543,8 @@ class HexKeyboard : InputMethodService() {
     }
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        // A copy made while Hex wasn't running, as after a restart of the phone.
+        stickerCopies.copied()
         matchNavigationBar()
         expireClips()
         // A subtype or lab change may have arrived while no view existed: it shows the right one.
@@ -632,9 +673,10 @@ class HexKeyboard : InputMethodService() {
     }
     // Labs › Keyboard › Stickers.
     internal fun openStickers() { view?.openStickers() }
-    /** The copy's time when it is an image, from its description alone; the image is read only for Save copied image. */
+    /** The copy's time when it is an image not kept already, from its description alone; Save copied image reads it. */
     internal fun copiedImage(): Long? =
         clipboard?.primaryClipDescription?.takeIf { it.hasMimeType("image/*") }?.timestamp
+            ?.takeIf { it != stickerKept }
     internal fun saveCopiedImage(done: (List<StickerSave>) -> Unit) {
         val uris = Stickers.images(this, clipboard?.primaryClip)
         Stickers.work.execute {
@@ -1018,7 +1060,7 @@ class HexKeyboard : InputMethodService() {
         getSharedPreferences("typing", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(typingChanged)
         contentResolver.unregisterContentObserver(dictionaryChanged); words.shutdownNow()
         viewing = false; watchClipboard()
-        clipKeeper.stop()
+        clipKeeper.stop(); stickerCopies.stop()
         ClipboardHistory.changed = null; expiry.removeCallbacks(expire); awaitExpiry(false)
         bar?.removeCallbacks(pendingLeave)
         view?.cancelGestures(); view = null; bar = null; engine.surface = null; capture.close(); super.onDestroy()

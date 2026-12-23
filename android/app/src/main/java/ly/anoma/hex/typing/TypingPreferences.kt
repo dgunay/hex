@@ -294,6 +294,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var stickers: Boolean
         get() = prefs.getBoolean(STICKERS, false)
         set(value) { prefs.edit().putBoolean(STICKERS, value).apply() }
+    /** Labs › Keyboard › Stickers › Save copied stickers: a copied image with a see-through background is kept as it is
+     * copied. Off by default, and it does nothing while Stickers is off. */
+    var stickersFromCopies: Boolean
+        get() = prefs.getBoolean(STICKERS_FROM_COPIES, false)
+        set(value) { prefs.edit().putBoolean(STICKERS_FROM_COPIES, value).apply() }
     /** Labs › Keyboard › Offer what I just copied: with Clipboard history and Keyboard tools on, the text copied in the
      * last 2 minutes shows once as a chip in the tools' place ([ly.anoma.hex.keyboard.JustCopied], #3188). Off by default. */
     var offerCopied: Boolean
@@ -543,6 +548,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val CLIPBOARD_KEYS = "clipboardKeys"
         const val MACROS = "macros"
         const val STICKERS = "stickers"
+        const val STICKERS_FROM_COPIES = "stickers_from_copies"
         const val WORD_MARK_SPACE = "wordMarkSpace"
         const val EMAIL_SUGGESTIONS = "emailSuggestions"
         const val EMAIL_ADDRESSES = "emailAddresses"

@@ -244,6 +244,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val clipboardKeys = remember(revision) { typing.clipboardKeys }
     val macros = remember(revision) { typing.macros }
     val stickers = remember(revision) { typing.stickers }
+    val stickersFromCopies = remember(revision) { typing.stickersFromCopies }
     val macroCount = remember(revision) { typing.macroList.size }
     val emailSuggestions = remember(revision) { typing.emailSuggestions }
     val emailCount = remember(revision) { typing.emailAddresses.size }
@@ -948,6 +949,9 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 if (stickers) {
                                     Rule()
                                     Entry(stringResource(R.string.stickers_list), action = { open(Page.Stickers) })
+                                    Rule()
+                                    Toggle(stringResource(R.string.stickers_from_copies), stringResource(R.string.stickers_from_copies_detail),
+                                        stickersFromCopies, noteLines = Int.MAX_VALUE) { typing.stickersFromCopies = it }
                                 }
                                 Rule()
                                 // Labs › Keyboard › Your email addresses: off keeps the list, as Macros does.

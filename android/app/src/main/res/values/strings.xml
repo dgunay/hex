@@ -372,6 +372,9 @@
     <string name="stickers">Stickers</string>
     <string name="stickers_detail">Send your own stickers from a key in the emoji panel or the Hex menu. Collect them from other keyboards, share images to Hex, or save a copied image. Turning it off keeps them.</string>
     <string name="stickers_list">Your stickers</string>
+    <string name="stickers_from_copies">Save copied stickers</string>
+    <string name="stickers_from_copies_detail">When you copy an image with a see-through background, such as a cutout in Google Photos, Hex saves it as a sticker. Photos and screenshots are left alone. Works while Hex is your keyboard.</string>
+    <string name="keyboard_stickers_copy_kept">Saved the sticker you copied.</string>
     <string name="stickers_intro">Tap the box, switch to another keyboard and send its stickers here: Hex keeps each one. You can also share images to Hex from other apps. They stay on this phone.</string>
     <string name="stickers_box_hint">Send stickers here</string>
     <string name="stickers_switch_keyboard">Switch keyboard</string>
