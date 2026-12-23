@@ -402,7 +402,15 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
         emojiSpace.sound = AudioManager.FX_KEYPRESS_SPACEBAR
         typesOnLift(emojiSpace, preview = { null }, holds = { emptyList() }, type = { emojiSpace.performClick() })
         emojiBottom.add(letters, 0f, KeyboardMetrics.MODE)
-        emojiBottom.add(emojiSpace, KeyboardMetrics.MODE, 10f - 2 * KeyboardMetrics.MODE)
+        // Labs › Keyboard › Stickers: their key after ABC, taken from the space bar.
+        val stickers = if (ime.feedback.stickers) KeyboardMetrics.EMOJI else 0f
+        if (stickers > 0f) {
+            val key = caps.icon(R.drawable.ic_sticker, context.getString(R.string.stickers), caps.key, { ime.openStickers() })
+            key.textEntry = false
+            typesOnLift(key, preview = { null }, holds = { emptyList() }, type = { key.performClick() })
+            emojiBottom.add(key, KeyboardMetrics.MODE, stickers)
+        }
+        emojiBottom.add(emojiSpace, KeyboardMetrics.MODE + stickers, 10f - 2 * KeyboardMetrics.MODE - stickers)
         emojiBottom.add(newDeleteKey(), 10f - KeyboardMetrics.MODE, KeyboardMetrics.MODE)
         emojiBottom.visibility = GONE
         addView(emojiBottom, LayoutParams(LayoutParams.MATCH_PARENT, rowHeight + bottomExtra))

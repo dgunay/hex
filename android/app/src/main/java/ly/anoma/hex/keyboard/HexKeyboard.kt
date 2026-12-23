@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.provider.UserDictionary
+import java.io.File
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -30,6 +31,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowInsetsController
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InlineSuggestionsRequest
 import android.view.inputmethod.InlineSuggestionsResponse
@@ -60,6 +62,8 @@ import ly.anoma.hex.speech.Spoken
 import ly.anoma.hex.speech.keepAwake
 import ly.anoma.hex.speech.swipeUnreadableIn
 import ly.anoma.hex.speech.typingLayout
+import ly.anoma.hex.stickers.StickerSave
+import ly.anoma.hex.stickers.Stickers
 import ly.anoma.hex.typing.AdaptiveTouchStore
 import ly.anoma.hex.typing.FastTaps
 import ly.anoma.hex.typing.ImportedWords
@@ -212,7 +216,8 @@ class HexKeyboard : InputMethodService() {
         if (key == TypingPreferences.PINYIN) engine.pinyinChanged()
         if (key == TypingPreferences.SNUG_BOTTOM) rebuildKeyboard()
         // Labs › Keyboard › Middle gap: the rows are laid out with it, so a new gap builds them again.
-        if (key == TypingPreferences.KEY_GAP || key == TypingPreferences.HEX_BESIDE) rebuildKeyboard()
+        if (key == TypingPreferences.KEY_GAP || key == TypingPreferences.HEX_BESIDE ||
+            key == TypingPreferences.STICKERS) rebuildKeyboard()
         if (key == TypingPreferences.HUNGARIAN_QWERTY) engine.hungarianQwertyChanged()
         // Labs › Keyboard › Arabic layout: turning it on or off draws العربية's keys, or the layout it falls back to.
         if (key == TypingPreferences.ARABIC_LAYOUT || key == TypingPreferences.KOREAN_LAYOUT) engine.configureTyping()
@@ -625,6 +630,39 @@ class HexKeyboard : InputMethodService() {
         } ?: return
         clipboard?.setPrimaryClip(ClipData.newPlainText(null, text))
     }
+    // Labs › Keyboard › Stickers.
+    internal fun openStickers() { view?.openStickers() }
+    /** The copy's time when it is an image, from its description alone; the image is read only for Save copied image. */
+    internal fun copiedImage(): Long? =
+        clipboard?.primaryClipDescription?.takeIf { it.hasMimeType("image/*") }?.timestamp
+    internal fun saveCopiedImage(done: (List<StickerSave>) -> Unit) {
+        val uris = Stickers.images(this, clipboard?.primaryClip)
+        Stickers.work.execute {
+            val saves = uris.map { Stickers.save(this, it) }
+            mainExecutor.execute { done(saves) }
+        }
+    }
+    /** Sends [file] to the field as an image, in a type the field says it takes. [done] gets whether it went; nothing is
+     * sent if the person moved to another field meanwhile. */
+    internal fun sendSticker(file: File, done: (Boolean) -> Unit) {
+        val info = currentInputEditorInfo
+        val accepted = info?.contentMimeTypes?.filterNotNull().orEmpty()
+        if (engine.secure || accepted.isEmpty()) return done(false)
+        Stickers.work.execute {
+            val content = Stickers.content(this, file, accepted)
+            mainExecutor.execute {
+                if (currentInputEditorInfo !== info) return@execute
+                val sent = content != null && currentInputConnection
+                    ?.commitContent(content, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null) == true
+                if (sent) { engine.pasted(); Stickers.used(file) }
+                done(sent)
+            }
+        }
+    }
+    /** The sticker panel's ＋: Labs › Keyboard › Stickers' page in Hex. */
+    internal fun openStickerSettings() = startActivity(Intent(this, MainActivity::class.java)
+        .putExtra(MainActivity.EXTRA_PAGE, MainActivity.PAGE_STICKERS)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
     /** The strip's Settings tool: Hex opens on its Keyboard page, not Home. */
     internal fun openKeyboardSettings() = startActivity(Intent(this, MainActivity::class.java)
         .putExtra(MainActivity.EXTRA_PAGE, MainActivity.PAGE_KEYBOARD)

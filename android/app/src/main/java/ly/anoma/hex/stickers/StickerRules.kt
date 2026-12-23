@@ -1,0 +1,64 @@
+package ly.anoma.hex.stickers
+
+/** Labs › Keyboard › Stickers' rules that need no Android: what an image's bytes are, and what a field takes. */
+internal object StickerRules {
+    /** The largest image Hex reads as a sticker, in bytes. */
+    const val MAX_BYTES = 10 * 1024 * 1024
+    /** A still image is kept at most this long on its longer side, in pixels. */
+    const val MAX_SIDE = 1024
+    /** The most stickers Hex keeps. */
+    const val MAX_STICKERS = 300
+
+    const val PNG = "image/png"
+    const val GIF = "image/gif"
+    const val JPEG = "image/jpeg"
+    const val WEBP = "image/webp"
+    private val extensions = mapOf(PNG to "png", GIF to "gif", JPEG to "jpg", WEBP to "webp")
+
+    fun extension(type: String) = extensions.getValue(type)
+    fun typeOf(extension: String) = extensions.entries.firstOrNull { it.value == extension }?.key
+
+    /** The image type the bytes themselves say, whatever the sender called them; null for any other. */
+    fun sniff(b: ByteArray): String? = when {
+        b.starts(0, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) -> PNG
+        b.starts(0, 0x47, 0x49, 0x46, 0x38) -> GIF
+        b.starts(0, 0xFF, 0xD8, 0xFF) -> JPEG
+        b.starts(0, 0x52, 0x49, 0x46, 0x46) && b.starts(8, 0x57, 0x45, 0x42, 0x50) -> WEBP
+        else -> null
+    }
+
+    /** Whether a still image's bytes may hold a photo's details (where and when it was taken), so it is drawn again
+     * without them: every JPEG, a WebP that says it has EXIF or XMP, a PNG with an eXIf or text chunk. */
+    fun mayHoldDetails(type: String, b: ByteArray) = when (type) {
+        JPEG -> true
+        WEBP -> b.starts(12, 0x56, 0x50, 0x38, 0x58) && b.size > 20 && b[20].toInt() and 0x0C != 0
+        PNG -> pngChunks(b).any { it == "eXIf" || it == "tEXt" || it == "zTXt" || it == "iTXt" }
+        else -> false
+    }
+
+    private fun pngChunks(b: ByteArray) = sequence {
+        var at = 8L
+        while (at + 8 <= b.size) {
+            val i = at.toInt()
+            val length = (0..3).fold(0L) { n, k -> (n shl 8) or (b[i + k].toLong() and 0xFF) }
+            yield(String(b, i + 4, 4, Charsets.ISO_8859_1))
+            at += 12 + length
+        }
+    }
+
+    /** What to send a [type] sticker as in a field that takes [accepted]: as it is when the field takes it, else as a
+     * PNG of its (first) picture, else null: the field takes no sticker. */
+    fun sendAs(type: String, accepted: List<String>): String? = when {
+        accepted.any { matches(it, type) } -> type
+        accepted.any { matches(it, PNG) } -> PNG
+        else -> null
+    }
+
+    private fun matches(pattern: String, type: String): Boolean {
+        val p = pattern.trim().lowercase()
+        return p == type || p == "*/*" || (p.endsWith("/*") && type.startsWith(p.dropLast(1)))
+    }
+
+    private fun ByteArray.starts(at: Int, vararg bytes: Int) =
+        size >= at + bytes.size && bytes.indices.all { this[at + it].toInt() and 0xFF == bytes[it] }
+}

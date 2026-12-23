@@ -74,6 +74,9 @@ internal class SpeechMenu(context: Context, private val ime: HexKeyboard,
                 // Labs › Keyboard › Macros; never in a password field.
                 if (ime.feedback.macros && !ime.engine.secure)
                     row(s(R.string.keyboard_menu_macros), s(R.string.keyboard_menu_arrow)) { macrosPage(direct = false) }
+                // Labs › Keyboard › Stickers; never in a password field.
+                if (ime.feedback.stickers && !ime.engine.secure)
+                    row(s(R.string.stickers), s(R.string.keyboard_menu_arrow)) { close(); ime.openStickers() }
                 if (TypingLog.on) row(s(R.string.keyboard_menu_mark_problem), "") { ime.engine.markProblem(); close() }
                 // Labs › Keyboard › Pinyin: the keys between English and pinyin, as a flick of the space bar does.
                 if (ime.feedback.pinyin) row(s(R.string.keyboard_menu_keyboard),

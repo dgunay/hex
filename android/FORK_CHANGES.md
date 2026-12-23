@@ -525,6 +525,30 @@ These are listed with their features; the bugs aren't in upstream's code.
 - **Limits:** English names only. Your use doesn't rank them yet.
 - **Commit:** Android Keyboard: Emoji shortcodes (Labs).
 
+### Stickers (Labs)
+
+- **Switch:** Labs › Keyboard › Stickers (off). With it on, a row below it, Your stickers, opens their page.
+- **What:** your own stickers on the keyboard, from any keyboard or app that can send an image. A sticker key in the
+  emoji panel, or Stickers in the Hex menu, opens them in the keys' place, the last used first. A tap sends one, a hold
+  offers to remove it. There are three ways in:
+  - **Your stickers' box:** switch to Gboard, Samsung Keyboard or another keyboard there and send its stickers to the
+    box. Hex keeps each one, and a line says what arrived: type, size, animated or still, see-through or not.
+  - **Share:** Save sticker in Android's share sheet, for one image or up to 50.
+  - **Copy:** with an image copied, the stickers offer Save copied image. The image is read only then.
+- **Why:** a keyboard's stickers, such as Samsung's, can't be used from another keyboard, and there is no way for Hex to
+  read them. Every keyboard does send them to a text box that takes images, so Hex offers one.
+- **How:** the box is an `EditText` with `setOnReceiveContentListener("image/*")`, which is what makes keyboards offer
+  stickers. `Stickers` keeps each image in Hex's private files under its hash (300 at most, 10 MB each), as it came if
+  it can. A still over 1024 px, a type apps don't take, and any image that may carry photo details such as where it was
+  taken (every JPEG) are drawn again without them. Sending is `commitContent` with a one-off read grant from
+  `StickerProvider`, in the sticker's own type if the field's `contentMimeTypes` has it, else as a PNG of its first
+  picture. The share target is a disabled component the lab enables. Never in a password field.
+- **Limits:** the app decides how a sticker looks, often as a picture. A field that declares no image types (Chrome's
+  web pages, for one) takes none, and the keyboard says so. Animated stickers show still on the keyboard. No names,
+  search or packs. The stickers aren't backed up, as the app allows no backups. Tested with Gboard on the Android 17
+  emulator; Samsung Keyboard is untested.
+- **Commit:** Android Keyboard: Stickers, collected from any keyboard or app (Labs).
+
 ### Pinyin (Labs)
 
 - **Switch:** Labs › Keyboard › Pinyin (中文) (off), with **Characters**: Simplified (default) or Traditional. Kept on

@@ -32,6 +32,8 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
     private val pinyinBar = PinyinBar(context, strip.stripHeight, ::pickPinyin) { expandPinyin(pinyinGrid.visibility != VISIBLE) }
     private val pinyinGrid = PinyinGrid(context, ::pickPinyin)
     private var pinyinShown: PinyinShown? = null
+    // Labs › Keyboard › Stickers: the panel in the keys' place, built the first time it opens.
+    private var stickers: StickerPanel? = null
     private val menu: SpeechMenu
     private var phase = SpeechPhase.Idle
     /** Where the key held for More characters was, so TalkBack's focus can go back to it. */
@@ -247,7 +249,7 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
      * replaces its toolbar too); ABC brings both back. Never in the strip without keys, which has no page for it. */
     fun openEmoji() {
         if (compact || strip.recording) return
-        closeMenu(); ime.engine.clearForDictation()
+        closeStickers(); closeMenu(); ime.engine.clearForDictation()
         strip.visibility = GONE; keys.openEmoji(strip.stripHeight)
     }
     /** Labs › Keyboard › Emoji search is open: Back leaves it. */
@@ -255,6 +257,20 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
     fun closeEmoji() {
         if (!keys.emojiOpen) return
         keys.closeEmoji(); strip.visibility = VISIBLE; strip.update()
+    }
+    /** Labs › Keyboard › Stickers in place of the keys, the strip staying above them; ABC brings the keys back. */
+    fun openStickers() {
+        if (compact || strip.recording || ime.engine.secure) return
+        closeMenu(); closeEmoji(); expandPinyin(false); ime.engine.clearForDictation()
+        val panel = stickers ?: StickerPanel(context, ime, ::closeStickers).also {
+            stickers = it; addView(it, indexOfChild(menu), LayoutParams(LayoutParams.MATCH_PARENT, keys.menuHeight))
+        }
+        panel.layoutParams = panel.layoutParams.apply { height = keys.menuHeight }
+        keys.visibility = GONE; panel.visibility = VISIBLE; panel.open()
+    }
+    fun closeStickers() {
+        val panel = stickers?.takeIf { it.visibility == VISIBLE } ?: return
+        panel.visibility = GONE; keys.visibility = VISIBLE
     }
     /** The menu takes the keys' height for the page, the number row included: opening it never resizes. */
     private fun resizeMenu() {
@@ -266,6 +282,7 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
     fun openMenu() {
         if (compact || strip.recording) return
         expandPinyin(false)
+        closeStickers()
         closeEmoji()
         resizeMenu()
         keys.visibility = GONE; menu.visibility = VISIBLE
@@ -304,7 +321,7 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         cue(this.phase, phase); this.phase = phase
         val idle = phase == SpeechPhase.Idle
         strip.prepare(phase, hint)
-        if (!idle) { heldAt = null; closeMenu() }
+        if (!idle) { heldAt = null; closeStickers(); closeMenu() }
         strip.status(phase, hint, menu.visibility == VISIBLE, note)
         val recording = phase == SpeechPhase.Opening || phase == SpeechPhase.Listening
         if (!recording) fromBeside = false
@@ -350,7 +367,7 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
     fun flushRollover() = keys.flushRollover()
     fun cancelGestures() { strip.cancelGestures(); keys.cancelGestures() }
     /** The editor went away: the next one starts on the letters. */
-    fun reset() { heldAt = null; closeMenu(); closeEmoji() }
+    fun reset() { heldAt = null; closeStickers(); closeMenu(); closeEmoji() }
 
     companion object {
         /** Labs › Keyboard › Hex button beside the keys: the least space beside the keys it shows in, its widest, and

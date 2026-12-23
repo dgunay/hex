@@ -77,9 +77,9 @@ private enum class Page(val title: Int) {
     Feedback(R.string.feedback_send_feedback), Diagnostics(R.string.diagnostics),
     Replacements(R.string.words_replacements), WordsFile(R.string.words_file), KeyColors(R.string.key_color),
     HoldDelays(R.string.hold_delay), Holds(R.string.hold_space), Sounds(R.string.dictation_sound),
-    HardwareShortcuts(R.string.hardware_shortcut), Macros(R.string.macros), Widths(R.string.keyboard_width), Gaps(R.string.key_gap), EmailAddresses(R.string.email_addresses_list);
+    HardwareShortcuts(R.string.hardware_shortcut), Macros(R.string.macros), Stickers(R.string.stickers), Widths(R.string.keyboard_width), Gaps(R.string.key_gap), EmailAddresses(R.string.email_addresses_list);
     val parent get() = when (this) {
-        Diagnostics, KeyColors, HoldDelays, Holds, Sounds, HardwareShortcuts, Macros, EmailAddresses, Widths, Gaps -> Labs
+        Diagnostics, KeyColors, HoldDelays, Holds, Sounds, HardwareShortcuts, Macros, Stickers, EmailAddresses, Widths, Gaps -> Labs
         Language, Styles, Replacements, WordsFile -> Dictation
         Layout, Height -> Keyboard
         Policy, Licences -> Privacy
@@ -167,6 +167,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
         mutableStateOf(when (startPage) {
             MainActivity.PAGE_KEYBOARD -> Page.Keyboard
             MainActivity.PAGE_MACROS -> Page.Macros
+            MainActivity.PAGE_STICKERS -> Page.Stickers
             MainActivity.PAGE_DIAGNOSTICS -> if (BuildConfig.DIAGNOSTICS) Page.Diagnostics else Page.Home
             else -> Page.Home
         })
@@ -242,6 +243,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val offerCopied = remember(revision) { typing.offerCopied }
     val clipboardKeys = remember(revision) { typing.clipboardKeys }
     val macros = remember(revision) { typing.macros }
+    val stickers = remember(revision) { typing.stickers }
     val macroCount = remember(revision) { typing.macroList.size }
     val emailSuggestions = remember(revision) { typing.emailSuggestions }
     val emailCount = remember(revision) { typing.emailAddresses.size }
@@ -577,6 +579,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                     Page.Diagnostics -> if (BuildConfig.DIAGNOSTICS) DiagnosticsPage()
                     Page.Replacements -> WordReplacementsPage(speech, words, revision)
                     Page.Macros -> MacroListPage(typing, revision)
+                    Page.Stickers -> StickersPage()
                     Page.EmailAddresses -> EmailAddressesPage(typing, revision)
                     Page.WordsFile -> WordsFilePage(speech, words, revision)
                     Page.Labs -> CompositionLocalProvider(LocalLabsQuery provides labsQuery.trim()) {
@@ -935,6 +938,16 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                     Rule()
                                     Entry(stringResource(R.string.macros_list), value = macroCount.toString(),
                                         action = { open(Page.Macros) })
+                                }
+                                Rule()
+                                // Labs › Keyboard › Stickers: off keeps them, and takes Hex out of the share sheet.
+                                Toggle(stringResource(R.string.stickers), stringResource(R.string.stickers_detail),
+                                    stickers, noteLines = Int.MAX_VALUE) {
+                                    typing.stickers = it; ly.anoma.hex.stickers.StickerSharing.setEnabled(context, it)
+                                }
+                                if (stickers) {
+                                    Rule()
+                                    Entry(stringResource(R.string.stickers_list), action = { open(Page.Stickers) })
                                 }
                                 Rule()
                                 // Labs › Keyboard › Your email addresses: off keeps the list, as Macros does.

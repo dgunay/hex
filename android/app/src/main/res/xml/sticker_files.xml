@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Labs › Keyboard › Stickers: only the kept stickers and their PNG copies are ever shared, one per send. -->
+<paths>
+    <files-path name="stickers" path="stickers/" />
+    <cache-path name="stills" path="stickers/" />
+</paths>

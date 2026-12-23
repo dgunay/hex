@@ -70,6 +70,8 @@ class MainActivity : ComponentActivity() {
         const val PAGE_DIAGNOSTICS = "diagnostics"
         /** The keyboard's Macros page opens Labs › Keyboard › Macros' list. */
         const val PAGE_MACROS = "macros"
+        /** The keyboard's sticker panel opens Labs › Keyboard › Stickers' page. */
+        const val PAGE_STICKERS = "stickers"
     }
     private val prefs by lazy { getSharedPreferences("setup", MODE_PRIVATE) }
     private val imm by lazy { getSystemService(InputMethodManager::class.java) }

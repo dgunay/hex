@@ -289,6 +289,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var macroList: List<ly.anoma.hex.keyboard.Macro>
         get() = ly.anoma.hex.keyboard.Macros.decode(prefs.getString(MACRO_LIST, null))
         set(value) { prefs.edit().putString(MACRO_LIST, ly.anoma.hex.keyboard.Macros.encode(value)).apply() }
+    /** Labs › Keyboard › Stickers: a sticker key in the emoji panel and a Stickers row in the Hex menu, for the images
+     * kept by [ly.anoma.hex.stickers.Stickers]. Off by default; off, they stay kept but nothing shows them. */
+    var stickers: Boolean
+        get() = prefs.getBoolean(STICKERS, false)
+        set(value) { prefs.edit().putBoolean(STICKERS, value).apply() }
     /** Labs › Keyboard › Offer what I just copied: with Clipboard history and Keyboard tools on, the text copied in the
      * last 2 minutes shows once as a chip in the tools' place ([ly.anoma.hex.keyboard.JustCopied], #3188). Off by default. */
     var offerCopied: Boolean
@@ -537,6 +542,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val OFFER_COPIED = "offerCopied"
         const val CLIPBOARD_KEYS = "clipboardKeys"
         const val MACROS = "macros"
+        const val STICKERS = "stickers"
         const val WORD_MARK_SPACE = "wordMarkSpace"
         const val EMAIL_SUGGESTIONS = "emailSuggestions"
         const val EMAIL_ADDRESSES = "emailAddresses"

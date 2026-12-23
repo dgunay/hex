@@ -51,6 +51,24 @@
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/words_files" />
         </provider>
+        <!-- Labs › Keyboard › Stickers. The provider hands a sticker to the app it is sent to; not exported, per-send
+             grants. Save sticker is off in the manifest: the Labs switch enables it, so with the lab off Hex is
+             not in the share sheet for images. Content addresses only, never one of Hex's own. -->
+        <provider android:name=".stickers.StickerProvider" android:authorities="${applicationId}.stickers"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/sticker_files" />
+        </provider>
+        <activity android:name=".stickers.StickerShareActivity" android:exported="true" android:enabled="false"
+            android:theme="@style/HexSheet" android:label="@string/stickers_share_label"
+            android:taskAffinity="" android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density|fontScale">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
         <service android:name=".keyboard.HexKeyboard" android:label="@string/app_name"
             android:theme="@style/HexIme" android:exported="true"
             android:permission="android.permission.BIND_INPUT_METHOD">
