@@ -799,10 +799,12 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 Toggle(stringResource(R.string.slide_cancel), stringResource(R.string.slide_cancel_detail),
                                     slideCancel, noteLines = Int.MAX_VALUE) { typing.slideCancel = it; slideCancel = it }
                                 Rule()
-                                // Labs › Keyboard › Typing heat: off, nothing burns behind the keys.
-                                Toggle(stringResource(R.string.typing_heat), stringResource(R.string.typing_heat_detail),
-                                    typingHeat, noteLines = Int.MAX_VALUE) { typing.typingHeat = it; typingHeat = it }
-                                Rule()
+                                // Labs › Keyboard › Typing heat: off, nothing burns behind the keys. Its fire is drawn by Android 13's shaders.
+                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                                    Toggle(stringResource(R.string.typing_heat), stringResource(R.string.typing_heat_detail),
+                                        typingHeat, noteLines = Int.MAX_VALUE) { typing.typingHeat = it; typingHeat = it }
+                                    Rule()
+                                }
                                 // Labs › Keyboard › Number pad for card codes: off, such a field opens on the letters.
                                 Toggle(stringResource(R.string.card_code_pad), stringResource(R.string.card_code_pad_detail),
                                     cardCodePad) { typing.cardCodePad = it; cardCodePad = it }

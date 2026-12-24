@@ -421,8 +421,8 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var slideCancel: Boolean
         get() = prefs.getBoolean(SLIDE_CANCEL, false)
         set(value) { prefs.edit().putBoolean(SLIDE_CANCEL, value).apply() }
-    /** Labs › Keyboard › Typing heat ([ly.anoma.hex.keyboard.TypingHeat]): a fire behind the keys that rises and reddens
-     * as you type faster. Off by default. */
+    /** Labs › Keyboard › Typing heat ([ly.anoma.hex.keyboard.TypingHeat]): a fire behind the keys that rises as you
+     * type faster. Off by default. */
     var typingHeat: Boolean
         get() = prefs.getBoolean(TYPING_HEAT, false)
         set(value) { prefs.edit().putBoolean(TYPING_HEAT, value).apply() }

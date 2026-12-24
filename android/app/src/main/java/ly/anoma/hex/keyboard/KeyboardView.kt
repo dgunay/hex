@@ -257,12 +257,13 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
     }
     override fun toolsChanged() = strip.update()
     // Labs › Keyboard › Typing heat: the fire behind the keys, made the first time a key feeds it.
-    private var fire: HeatFireView? = null
+    private var fire: View? = null
     /** Never in a password field, whose rhythm is nobody's business, nor with Android's animations off. */
     override fun keyed(count: Int) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
         if (!ime.feedback.typingHeat || compact || keys.visibility != VISIBLE || strip.recording || ime.engine.secure ||
             !android.animation.ValueAnimator.areAnimatorsEnabled()) return
-        val burning = fire ?: HeatFireView(context, TypingHeat(ime.feedback.usualPace) { ime.feedback.usualPace = it }).also {
+        val burning = fire as? HeatFireView ?: HeatFireView(context, TypingHeat(ime.feedback.usualPace) { ime.feedback.usualPace = it }).also {
             fire = it; addView(it, 0, LayoutParams(0, 0)) // first, so everything draws over it
         }
         burning.key(count)
