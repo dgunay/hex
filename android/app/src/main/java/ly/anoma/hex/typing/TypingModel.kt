@@ -60,6 +60,11 @@ internal class TypingModel private constructor(private val data: ByteBuffer, val
     fun unigramCost(word: Int) = frequencyCost(word) * 0.125
     /** -ln P(word | prev) from the stored pair, in nats, or -1 when the model has no such pair. */
     fun pairCost(prev: Int, word: Int): Double = pair(prev, word).let { if (it >= 0) u8(bi + it) * 0.125 else -1.0 }
+    /** The words the list has after [prev], in its own order (Labs › Keyboard › Words fix themselves as you type). */
+    fun followers(prev: Int): IntArray {
+        val from = int(rows + 4 * prev)
+        return IntArray(int(rows + 4 * (prev + 1)) - from) { int(seconds + 4 * (from + it)) }
+    }
     /** The word's letter codes into [out], at most its size; returns how many there are. Reads the mapping only. */
     fun codes(word: Int, out: IntArray): Int {
         val from = start(word); val n = minOf(start(word + 1) - from, out.size)

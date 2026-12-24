@@ -312,6 +312,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     var digitSlips by remember(revision) { mutableStateOf(typing.digitSlips) }
     var hexBeside by remember(revision) { mutableStateOf(typing.hexBeside) }
     var voiceBars by remember(revision) { mutableStateOf(typing.voiceBars) }
+    var liveWords by remember(revision) { mutableStateOf(typing.liveWords) }
     var typingHeat by remember(revision) { mutableStateOf(typing.typingHeat) }
     var slideCancel by remember(revision) { mutableStateOf(typing.slideCancel) }
     val testOnHome = remember(revision) { typing.testKeyboardOnHome }
@@ -812,6 +813,10 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 // Labs › Keyboard › Hold ?123 for the number pad: off, ?123 held is ?123 tapped.
                                 Toggle(stringResource(R.string.hold_number_pad), stringResource(R.string.hold_number_pad_detail),
                                     holdNumberPad) { typing.holdNumberPad = it; holdNumberPad = it }
+                                Rule()
+                                // Labs › Keyboard › Words fix themselves as you type: off, a word changes at space, as always.
+                                Toggle(stringResource(R.string.live_words), stringResource(R.string.live_words_detail),
+                                    liveWords, noteLines = Int.MAX_VALUE) { typing.liveWords = it; liveWords = it }
                                 Rule()
                                 // Labs › Keyboard › Number row slips: off, a number-row digit ends the word as always.
                                 Toggle(stringResource(R.string.digit_slips), stringResource(R.string.digit_slips_detail),

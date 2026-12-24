@@ -34,6 +34,11 @@ internal class SpatialDecoder(val model: TypingModel) {
     /** Labs › Keyboard › Number row slips: a spelling with a number-row digit in it ("6et") is read as a slip for the
      * letter its tap landed nearest, and corrected only by [DIGIT_MARGIN]. A spelling of digits alone never is. */
     @Volatile var digitSlips = false
+    /** Labs › Keyboard › Words fix themselves as you type: the word list added up, once [prepareLive] made it. */
+    @Volatile var liveOdds: LiveWordOdds? = null
+        private set
+    /** Adds the word list up for [LiveWordDecoder], a few ms, so off the main thread. */
+    fun prepareLive(swears: Boolean) { if (liveOdds?.swears != swears) liveOdds = LiveWordOdds(model, swears) }
     /** Keyboard › Swipe typing's reader for this language, made at the first swipe. */
     val swipe by lazy { SwipeReader(this) }
     /** `spaceCost`: what reading this tap as a space the finger missed costs when it landed on

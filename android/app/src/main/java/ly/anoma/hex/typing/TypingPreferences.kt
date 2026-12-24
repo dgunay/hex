@@ -421,6 +421,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var slideCancel: Boolean
         get() = prefs.getBoolean(SLIDE_CANCEL, false)
         set(value) { prefs.edit().putBoolean(SLIDE_CANCEL, value).apply() }
+    /** Labs › Keyboard › Words fix themselves as you type ([LiveWordDecoder]): the word being typed is read again as a whole
+     * after every letter, so a slip corrects itself before space. Off by default. */
+    var liveWords: Boolean
+        get() = prefs.getBoolean(LIVE_WORDS, false)
+        set(value) { prefs.edit().putBoolean(LIVE_WORDS, value).apply() }
     /** Labs › Keyboard › Typing heat ([ly.anoma.hex.keyboard.TypingHeat]): a fire behind the keys that rises as you
      * type faster. Off by default. */
     var typingHeat: Boolean
@@ -582,6 +587,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val DIGIT_SLIPS = "digitSlips"
         const val HEX_BESIDE = "hexBeside"
         const val VOICE_BARS = "voiceBars"
+        const val LIVE_WORDS = "liveWords"
         const val TYPING_HEAT = "typingHeat"
         const val USUAL_PACE = "usualPace"
         const val SLIDE_CANCEL = "slideCancel"

@@ -58,6 +58,8 @@ internal class KeyboardEngine(
     private val fastTaps: () -> FastTaps? = { null },
     /** Labs › Keyboard › Learn new words: adds a spelling (and its model's language) to Android's personal dictionary. */
     private val learnWord: ((String, String) -> Unit)? = null,
+    /** TalkBack reads the keys aloud: a word must not change under it (Labs › Keyboard › Words fix themselves as you type). */
+    private val readAloud: () -> Boolean = { false },
     /** Labs › Keyboard › Pinyin's word list (assets/pinyin/zh.pinyin), opened once, off the main thread. */
     pinyinWords: (() -> BufferedReader)? = null,
 ) {
@@ -384,6 +386,7 @@ internal class KeyboardEngine(
     fun swearWordsChanged() {
         word?.let {
             it.suggestSwearWords = feedback.suggestSwearWords
+            if (it.decoder.liveOdds != null) { val decoder = it.decoder; val swears = it.suggestSwearWords; background.execute { decoder.prepareLive(swears) } }
             showSuggestions(it)
         }
     }
@@ -619,11 +622,13 @@ internal class KeyboardEngine(
         val token = word?.token.orEmpty()
         if (token.isNotEmpty() && !before.endsWith(token)) return t.forget()
         // A word left as typed teaches only when a dictionary has it: a typo left in place would teach its misses.
-        val known = token.isNotEmpty() && word?.knows(token) == true
-        if (fix == null) return t.finish(token.ifEmpty { null }, before, known = known)
+        // The taps typed these, whatever the field shows (Labs › Keyboard › Words fix themselves as you type).
+        val typed = word?.typed.orEmpty()
+        val known = typed.isNotEmpty() && word?.knows(typed) == true
+        if (fix == null) return t.finish(typed.ifEmpty { null }, before, token.takeIf { it != typed }, known = known)
         if (' ' in fix.original && ' ' !in fix.replacement) return t.forget()
-        val kept = fix.replacement == token || fix.replacement.endsWith(" $token")
-        t.finish(token.ifEmpty { null }, before, if (kept) null else fix.replacement, ' ' in fix.original, known)
+        val kept = fix.replacement == typed || fix.replacement.endsWith(" $typed")
+        t.finish(typed.ifEmpty { null }, before, if (kept) null else fix.replacement, ' ' in fix.original, known)
     }
     // Labs › Keyboard › Looser fast taps while it is on: fast taps read looser, tuned only where Adaptive touch learns.
     private var fast: FastTaps? = null
@@ -668,6 +673,10 @@ internal class KeyboardEngine(
                         it.addsCapitals = feedback.autoCapitalize
                         it.adaptive = adaptive
                         it.fastTaps = fast
+                        val decoder = it.decoder; val model = decoder.model.language
+                        it.liveBlocked = { typed, reading -> feedback.blocked(model, typed, reading) }
+                        // Added up off the main thread; until then the words type as they always have.
+                        if (feedback.liveWords && !standIn) { val swears = feedback.suggestSwearWords; background.execute { decoder.prepareLive(swears) } }
                     }
             } catch (_: java.io.IOException) { null } // The editor can still type if its assets cannot be read.
         } else null
@@ -753,7 +762,13 @@ internal class KeyboardEngine(
     }
 
     /** The word being typed's strip, its words kept in their slots ([SteadyStrip]). */
-    private fun showWord(token: String, slots: List<Suggestion>, typed: Suggestion?, early: Boolean = false) {
+    private fun showWord(token: String, offered: List<Suggestion>, asTyped: Suggestion?, early: Boolean = false) {
+        // Labs › Keyboard › Words fix themselves as you type: where the word shows another reading, the left slot has what
+        // the keys typed, to go back to.
+        val keyed = word?.takeIf { it.changed && it.token == token }?.typed?.let { shown(Suggestion(it, Suggestion.Kind.Typed)) }
+        val typed = keyed ?: asTyped
+        val slots = if (keyed == null) offered
+            else listOf(keyed) + offered.filter { it.kind != Suggestion.Kind.Typed && it.text != keyed.text }
         held = slots
         val placed = steady.arrange(token, slots, typed, early)
         // The same word goes on (one is the start of the other): More suggestions' scroll stays where it was.
@@ -969,11 +984,21 @@ internal class KeyboardEngine(
         clearSpaces()
         if (w.token.length >= TypingWord.MAX_LENGTH) { type(text); return }
         val start = if (expectedCaret >= 0) expectedCaret else minOf(selStart, selEnd)
+        w.live = !explicit && liveHere()
+        val was = w.token
+        if (w.live) w.letter(text, x, y, grid, speed)
+        // Labs › Keyboard › Words fix themselves as you type: the letters before this one read otherwise now, so what
+        // differs is taken back and typed again, in one edit.
+        val rewrites = w.live && w.token != was + text
+        val same = if (rewrites) was.commonPrefixWith(w.token).length else was.length
+        if (rewrites) TypingLog.event { "live ${TypingLog.q(w.typed)} reads ${TypingLog.q(w.token)}" }
+        // An editor that reports each step of the edit has the cursor here in between.
+        if (rewrites && same < was.length && start >= 0) recordExpectedCaret(start - (was.length - same))
         recordExpectedCaret(if (start >= 0) start + text.length else -1)
-        if (commitToTarget(text)) {
+        if (if (rewrites) replace(was.drop(same), w.token.drop(same)) else commitToTarget(text)) {
             if (explicit) { w.explicit(text); teacher?.untapped() }
             else {
-                w.letter(text, x, y, grid, speed)
+                if (!w.live) w.letter(text, x, y, grid, speed)
                 // Adaptive touch learns the letter keys only: a number-row digit teaches it nothing.
                 if (text.single().isLetter()) teacher?.typed(text.single(), x, y, grid, aimed) else teacher?.untapped()
             }
@@ -982,6 +1007,10 @@ internal class KeyboardEngine(
         inputDone()
         surface?.keyed()
     }
+    /** Labs › Keyboard › Words fix themselves as you type: whether the word may change as it is typed. Only where space
+     * would correct it: never in a password, URL or no-suggestion field, in caps lock, or with TalkBack on. */
+    private fun liveHere() = feedback.liveWords && feedback.autocorrect && feedback.spatial && correctingField && !exactField &&
+        !secure && !keyEventEditor && !shift.locked && !readAloud()
     /** Labs › Keyboard › Hardware keyboard: whether a physical keyboard's letters and spaces are typed through the word
      * model here — a plain word field whose language has a typing model of its own. A password field, an email, URL or
      * no-suggestion field, a terminal's own text, a number pad and a language English only stands in for all keep their
@@ -1112,6 +1141,7 @@ internal class KeyboardEngine(
         edited()
         if (secure || (symbols && w.token.isEmpty())) return
         val old = w.token
+        val typed = w.typed
         val b = before()
         if (old.isNotEmpty() && !wordBeforeCursorMatches(w, b)) { resetTyping(); showStrip(emptyList()); return }
         val lead = old.isEmpty() && canEndWord() && !w.startsWord(b) && TypingWord.endsBareWord(b)
@@ -1123,16 +1153,20 @@ internal class KeyboardEngine(
         // Adaptive touch: a pick of the same length teaches the letters it changed, and tapping what was typed over the
         // fix space would make teaches all of them.
         teacher?.let { t ->
-            if (old.isNotEmpty()) t.picked(old, text, overCorrection = text == old && feedback.autocorrect && correctingField &&
-                w.replacement() != null, before = b)
+            if (old.isNotEmpty()) t.picked(typed, text, overCorrection = text == typed && feedback.autocorrect && correctingField &&
+                (w.changed || w.replacement() != null), before = b)
         }
+        // Labs › Keyboard › Words fix themselves as you type: what the keys typed, picked over what the word shows, turns
+        // that reading down as taking a correction back does.
+        val refused = w.token.takeIf { w.changed && text == typed && learnsTyping }
         // Labs › Keyboard › Learn new words: what was typed, tapped as typed, is a spelling you keep.
-        val keptBefore = if (old.isNotEmpty() && sameSpelling(text, old)) b.dropLast(old.length) else null
+        val keptBefore = if (old.isNotEmpty() && sameSpelling(text, typed)) b.dropLast(old.length) else null
         val inserted = (if (lead) " " else "") + (if (holds) committed else "$committed ")
         if (replace(old, inserted)) {
-            if (keptBefore != null) learn(w, old, keptBefore)
+            if (refused != null) feedback.undo(w.decoder.model.language, typed, refused)
+            if (keptBefore != null) learn(w, typed, keptBefore)
             // Looser fast taps: a correction picked for a fast word says its taps strayed further than they were read.
-            if (old.isNotEmpty()) tuner?.picked(old, text, w.speed)
+            if (old.isNotEmpty()) tuner?.picked(typed, text, w.speed)
             resetTyping()
             val after = advanceBefore(b, old.length, inserted)
             if (holds) heldAnchor = after else pickedAnchor = after
@@ -1251,7 +1285,7 @@ internal class KeyboardEngine(
                 val fix = w.finish(' ', point, grid, ::smartWord) { orig, repl -> feedback.blocked(lang, orig, repl) }
                 if (fix != null && replace(fix.original, fix.replacement + " ")) {
                     cancelChip()
-                    undo = Undo(lang, fix.original, fix.replacement, speed).also(::rememberFix)
+                    undo = taken(fix)?.let { Undo(lang, it, fix.replacement, speed) }?.also(::rememberFix)
                     if (expectedCaret >= 0) recordExpectedCaret(expectedCaret + fix.replacement.length + 1 - fix.original.length)
                     teachEnd(b, fix); w.reset()
                     afterSpace(now, advanceBefore(b, fix.original.length, fix.replacement + " "))
@@ -1266,6 +1300,9 @@ internal class KeyboardEngine(
         resetTyping()
         if (ok) afterSpace(now, advanceBefore(b, 0, " ")) else inputDone()
     }
+    /** What taking [fix] back puts in: what the keys typed; null when that is what went in after all (Labs › Keyboard ›
+     * Words fix themselves as you type showed another reading, and space went back to the word typed). */
+    private fun taken(fix: Correction): String? = fix.typed.takeIf { it != fix.replacement }
     private fun afterSpace(now: Long, after: String) {
         spaceAnchor = after; spaceAt = now
         showPredictions(after); inputDone()
@@ -1386,7 +1423,7 @@ internal class KeyboardEngine(
                     val caretBase = if (expectedCaret >= 0) expectedCaret else selStart
                     teachEnd(text, fix)
                     w.reset()
-                    undo = Undo(lang, fix.original, fix.replacement, speed, trailing = spaced).also(::rememberFix)
+                    undo = taken(fix)?.let { Undo(lang, it, fix.replacement, speed, trailing = spaced) }?.also(::rememberFix)
                     if (caretBase >= 0) recordExpectedCaret(caretBase + fix.replacement.length + spaced.length - fix.original.length)
                     val after = advanceBefore(text, fix.original.length, fix.replacement + spaced)
                     if (spaced != value) markSpaced(after)

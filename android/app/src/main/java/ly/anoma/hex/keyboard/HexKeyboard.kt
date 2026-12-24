@@ -197,6 +197,7 @@ class HexKeyboard : InputMethodService() {
             fastTaps = { if (feedback.fastTaps) FastTaps(feedback.fastTapsGain) { feedback.fastTapsGain = it } else null },
             swipeUnavailable = ::swipeUnavailable,
             learnWord = ::learnWord,
+            readAloud = { getSystemService(android.view.accessibility.AccessibilityManager::class.java)?.isTouchExplorationEnabled == true },
             pinyinWords = { assets.open("pinyin/zh.pinyin").bufferedReader() }).also { it.afterMark = ::startNote }
     }
     /** Labs › Keyboard › Emoji search's index, read the first time a search opens. */
@@ -238,6 +239,7 @@ class HexKeyboard : InputMethodService() {
             key == TypingPreferences.NEURAL_MODEL) neuralChanged()
         if (key == TypingPreferences.FAST_TAPS) engine.fastTapsChanged()
         if (key == TypingPreferences.FAST_TAPS_GAIN) engine.fastTapsGainChanged(feedback.fastTapsGain)
+        if (key == TypingPreferences.LIVE_WORDS) engine.configureTyping()
         if (key == TypingPreferences.LETTER_SPACES) engine.letterSpacesChanged()
         if (key == TypingPreferences.SHIFTED_WORDS) engine.shiftedWordsChanged()
         if (key == TypingPreferences.HEX_KEY_LEFT) view?.hexKeySideChanged()

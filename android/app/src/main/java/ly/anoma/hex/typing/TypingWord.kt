@@ -4,8 +4,10 @@ import java.util.Locale
 
 /** What a space or closing mark does to the text before the cursor: [original], which that text
  * ends with, becomes [replacement]; the space or mark goes in after it. [original] may hold the
- * word before too ("well se" ... "well see" -> "we'll see"). */
-internal data class Correction(val original: String, val replacement: String)
+ * word before too ("well se" ... "well see" -> "we'll see").
+ * [typed] is what the keys typed for [original], which Labs › Keyboard › Words fix themselves as you type may have changed
+ * already as it was typed: what taking the correction back restores. */
+internal data class Correction(val original: String, val replacement: String, val typed: String = original)
 
 /** One slot of the suggestion strip. [Kind.Typed] keeps what was typed as typed; [Kind.Fix] is what
  * space will put in its place (shown highlighted); [Kind.Word] a completion or another reading;
@@ -70,6 +72,20 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
     // How fast each of [taps] came (FastTaps.fast), while Labs › Keyboard › Looser fast taps is on.
     private val speeds = ArrayList<Double>()
     private var decision: SpatialDecoder.Decision? = null
+    /** Labs › Keyboard › Words fix themselves as you type, for this word: the keyboard says for each letter. [token] is
+     * then what the field shows, the likeliest reading of the taps so far, and [typed] what the keys typed. */
+    var live = false
+    /** A reading of these letters you turned down, which isn't shown again: what was typed, and the reading. */
+    var liveBlocked: (String, String) -> Boolean = { _, _ -> false }
+    private var reader: LiveWordDecoder? = null
+    private var keyed: String? = null
+    // Delete or an apostrophe went into a word this changed: the rest of it types as it is.
+    private var livePaused = false
+    private var liveKeys: Pair<KeyGrid, LiveWordDecoder.Keyboard>? = null
+    /** What the keys typed, where the field shows another reading of it ([live]); else [token]. */
+    val typed get() = keyed ?: token
+    /** Whether the field shows something else than the keys typed. */
+    val changed get() = keyed != null && keyed != token
     // Labs › Keyboard › Neural autocorrect's completions: the word typed so far (lowercase) and its completions, most
     // likely in the sentence first, once the model has read them; and the word they were last asked for.
     private var ranked: Pair<String, List<String>>? = null
@@ -129,6 +145,7 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
      * `before` is still the text it left; an empty `before` keeps it for the next call. */
     fun reset(before: String = "") {
         token = ""; taps.clear(); drawn.clear(); points.clear(); loosening.clear(); speeds.clear(); personalized = false; decision = null; literalOnly = false
+        reader = null; keyed = null; livePaused = false
         physical = false; physicalFix = null
         this.before = before
         previousText = previousWord(before).takeIf { it.isNotEmpty() }
@@ -415,7 +432,7 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
         val noter = object : SpatialDecoder.NeuralScorer {
             override fun costs(context: String, words: List<String>): DoubleArray? { asked += context to words; return null }
         }
-        val typed = lookup(token.lowercase()); val capital = token.first().isUpperCase()
+        val typed = lookup(typed.lowercase()); val capital = token.first().isUpperCase()
         decoder.decide(typed, taps, previous, suggestSwearWords, before, capital, noter, letterSpaces, shifted())
         // Adaptive touch's guard decides again on the drawn centres (guarded).
         if (personalized && adaptive?.guards != false) decoder.decide(typed, drawn, previous, suggestSwearWords, before, capital, noter, letterSpaces, shifted())
@@ -468,15 +485,50 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
             points.add(KeyPoint(x, y)); loosening.add(loose)
             if (fastTaps != null) speeds.add(fast)
             if (personal != null) personalized = true
-        }
+            readLive(text, personal ?: grid)
+        } else settleLive()
+    }
+    /** The word read again with its new letter [text], the last of [points]: [token] becomes its likeliest reading. */
+    private fun readLive(text: String, grid: KeyGrid) {
+        val odds = decoder.liveOdds
+        val soFar = (keyed ?: token.dropLast(text.length)) + text
+        if (!live || livePaused || standIn || odds == null || odds.model !== model || text.length != 1 ||
+            points.size != soFar.length) return settleLive()
+        val keys = liveKeys?.takeIf { it.first === grid }?.second ?: LiveWordDecoder.Keyboard(grid, model).also { liveKeys = grid to it }
+        fun add(to: LiveWordDecoder, i: Int) = to.add(points[i], model.code(soFar[i].lowercaseChar()))
+        // A new word, or one deleted into: read from its first tap.
+        val from = reader?.takeIf { it.length == soFar.length - 1 }
+        val r = from ?: LiveWordDecoder(odds, keys, previous, decoder.personal?.takeIf { it.size > 0 })
+        for (i in (if (from != null) soFar.length - 1 else 0) until soFar.length) if (!add(r, i)) return settleLive()
+        reader = r; keyed = soFar
+        token = liveSpelling(r.reading(), soFar)
+    }
+    private fun liveSpelling(letters: IntArray, typed: String): String {
+        val spelled = String(CharArray(letters.size) { i ->
+            val c = model.character(letters[i]); if (typed[i].isUpperCase()) c.uppercaseChar() else c })
+        if (spelled == typed || typed.lowercase() in shorthand && model.language == "en" ||
+            blocked(spelled) || liveBlocked(typed, spelled)) return typed
+        return spelled
+    }
+    /** The word goes on as the field shows it: what the keys typed for it is no longer kept. */
+    private fun settleLive() {
+        if (changed) livePaused = true
+        reader = null; keyed = null
+    }
+    /** [work] with the word as [word], the same letters' taps read as another reading. */
+    private inline fun <T> reading(word: String, work: () -> T): T {
+        val shown = token
+        if (word == shown) return work()
+        token = word; decision = null
+        try { return work() } finally { token = shown; decision = null }
     }
     /** Labs › Keyboard › Shift changes a word's case: the word as you cased it ([text], the same letters), kept as it is. */
     fun recase(text: String) {
-        token = text; taps.clear(); drawn.clear(); decision = null; literalOnly = true
+        token = text; taps.clear(); drawn.clear(); decision = null; literalOnly = true; settleLive()
     }
     /** An apostrophe typed inside a contraction ("don't", "o'clock") keeps the word and its earlier letter taps. */
     fun apostrophe(mark: String) {
-        token += mark; decision = null; physicalFix = null
+        token += mark; decision = null; physicalFix = null; settleLive()
     }
     /** Labs › Keyboard › Hardware keyboard: [text] as the physical keyboard made it (a capital, an accent). No tap says
      * which key was meant, so space and the closing marks read the spelling ([HardwareFixes]). */
@@ -485,7 +537,7 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
         token += text; decision = null
     }
     fun explicit(text: String) {
-        token += text; taps.clear(); drawn.clear(); points.clear(); loosening.clear(); speeds.clear(); decision = null; literalOnly = true; physicalFix = null
+        token += text; taps.clear(); drawn.clear(); points.clear(); loosening.clear(); speeds.clear(); decision = null; literalOnly = true; physicalFix = null; settleLive()
     }
     fun pop() {
         if (token.isEmpty()) return
@@ -497,6 +549,7 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
             if (points.isNotEmpty()) { points.removeAt(points.lastIndex); loosening.removeAt(loosening.lastIndex) }
             if (speeds.size > taps.size) speeds.removeAt(speeds.lastIndex)
         }
+        settleLive()
         token = token.dropLast(1); decision = null
     }
     private fun decision() = decision ?: guarded(decoder.decide(lookup(token.lowercase()), taps, previous, suggestSwearWords,
@@ -616,6 +669,21 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
         else s
     /** What space puts in place of the word alone, or null. */
     fun replacement(): String? {
+        val r = reader
+        if (!changed || r == null) return plainReplacement()
+        // Space decides as it always has, from the letters the keys typed: its own fix of them, and a word they spell kept.
+        // It reads what the live reading can't (a letter missed or doubled, two words run together, the whole sentence
+        // with Neural autocorrect). Only where it has nothing does the reading stand, read once more as a finished word,
+        // with its apostrophe, accent or capital. (iPhone Hex keeps the reading always, with the neural model's odds in
+        // it; without them that made 0.1 to 0.5 points more words wrong after space than this.)
+        val typed = typed
+        val final = reading(typed) { plainReplacement() } ?: if (knows(typed)) typed else {
+            val whole = liveSpelling(r.finished(known = false), typed)
+            if (whole == typed) whole else reading(whole) { plainReplacement() ?: whole }
+        }
+        return final.takeIf { it != token }
+    }
+    private fun plainReplacement(): String? {
         val fix = withCapitals() ?: return null
         if (addsCapitals || token.any { it.isUpperCase() } || decoder.personal?.owns(fix) == true) return fix
         return fix.lowercase(Locale.ROOT).takeIf { it != token }
@@ -734,7 +802,7 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
             val fix = if (decoder.neural?.active != true) replacement() else {
                 finishing = true; decision = null
                 try { replacement() } finally { finishing = false; decision = null }
-            }?.takeUnless { blocked(token, commit(it)) }
+            }?.takeUnless { blocked(typed, commit(it)) }
             val now = fix ?: token
             // A word typed or corrected with an apostrophe is left as it is, whether that apostrophe
             // is straight or the smart ’ (Labs › Keyboard › Smart quotes), and so is a Portuguese word
@@ -749,6 +817,8 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
         result = result?.let { Correction(it.original, commit(it.replacement)) }
             ?.takeUnless { blocked(it.original, it.replacement) }
         if (ending == ' ') remember(result, space, grid)
+        // Shown already as it stays: a correction all the same, which can be taken back.
+        if (changed) return (result ?: Correction(token, token)).let { it.copy(typed = it.original.dropLast(token.length) + typed) }
         return result
     }
 

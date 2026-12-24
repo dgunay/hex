@@ -236,6 +236,8 @@
     <string name="card_code_pad_detail">标签写着银行卡安全码（CVV、CVC）的文本框会打开数字键盘。轻点 ABC 即可回到字母。</string>
     <string name="hold_number_pad">长按 ?123 打开数字键盘</string>
     <string name="hold_number_pad_detail">在字母键盘上长按 ?123 会打开数字键盘，适用于需要数字却显示字母的文本框，比如一些银行卡安全码输入框。轻点 ABC 即可回到字母。</string>
+    <string name="live_words">边打字边纠错</string>
+    <string name="live_words_detail">每输入一个字母，都会根据整个单词的点按位置重新判断，在按空格之前就改正误触。你实际输入的内容保留在候选栏中，可随时换回。需要开启自动更正和空间自动更正。</string>
     <string name="digit_slips">数字行误触</string>
     <string name="digit_slips_detail">与字母一起输入的数字行数字会被视为误触了它下方的字母，例如 6et 会改为 yet。本来就带数字的词（mp3、2nd）保持不变。</string>
     <string name="hex_beside">按键旁的 Hex 按钮</string>

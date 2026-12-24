@@ -224,6 +224,76 @@ class KeyboardAuditFixesTest {
         }
     }
 
+    // Labs › Keyboard › Words fix themselves as you type: "yhe" is "the" at its third letter.
+    private fun liveHarness(setup: (TypingPreferences) -> Unit = {}) = Harness("we saw ", setup = { it.liveWords = true; setup(it) })
+    private fun typed(h: Harness) = h.surface.lastShown.firstOrNull { it?.kind == Suggestion.Kind.Typed }?.text
+
+    @Test fun aSlipCorrectsItselfWithinTheWord() {
+        val h = liveHarness()
+        h.tap("yhe")
+        assertEquals("we saw the", h.editor.text.toString())
+        assertEquals("yhe", typed(h))
+        h.engine.space()
+        assertEquals("we saw the ", h.editor.text.toString())
+        // Delete right after takes it back to what the keys typed, as any correction, and it stays.
+        h.engine.delete()
+        assertEquals("we saw yhe", h.editor.text.toString())
+        h.engine.space()
+        assertEquals("we saw yhe ", h.editor.text.toString())
+    }
+
+    @Test fun offTheWordChangesAtSpaceAsAlways() {
+        val h = Harness("we saw ")
+        h.tap("yhe"); assertEquals("we saw yhe", h.editor.text.toString())
+        h.engine.space(); assertEquals("we saw the ", h.editor.text.toString())
+    }
+
+    @Test fun whatTheKeysTypedCanBePickedAndTwiceIsRemembered() {
+        val h = liveHarness()
+        repeat(2) {
+            h.tap("yhe"); assertTrue(h.editor.text.toString(), h.editor.text.endsWith("the"))
+            h.engine.pickSuggestion("yhe")
+            assertTrue(h.editor.text.toString(), h.editor.text.endsWith(" yhe "))
+        }
+        h.tap("yhe")
+        assertTrue(h.editor.text.toString(), h.editor.text.endsWith(" yhe"))
+    }
+
+    @Test fun deleteInsideAChangedWordLeavesTheRestAsTyped() {
+        val h = liveHarness()
+        h.tap("yhe"); h.engine.delete()
+        assertEquals("we saw th", h.editor.text.toString())
+        h.tap("w")
+        assertEquals("we saw thw", h.editor.text.toString())
+    }
+
+    @Test fun aMarkEndsAChangedWordAndDeleteTakesItBack() {
+        val h = liveHarness()
+        h.tap("yhe"); h.engine.type(",")
+        assertEquals("we saw the,", h.editor.text.toString())
+        h.engine.delete()
+        assertEquals("we saw yhe", h.editor.text.toString())
+    }
+
+    @Test fun wordsTypedRightStayAndGetTheirApostrophe() {
+        val h = liveHarness()
+        for (w in "went home with kubernetes tbh".split(' ')) { h.tap(w); assertTrue("$w: ${h.editor.text}", h.editor.text.endsWith(w)); h.engine.space() }
+        h.tap("dont"); assertTrue(h.editor.text.endsWith("dont"))
+        h.engine.space(); assertTrue(h.editor.text.toString(), h.editor.text.endsWith("don't "))
+    }
+
+    @Test fun capitalsTypedAreKept() {
+        val h = Harness("", setup = { it.liveWords = true })
+        h.tap("Yhe"); assertEquals("The", h.editor.text.toString())
+    }
+
+    @Test fun passwordsAndUrlsNeverChange() {
+        for (type in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_URI)) {
+            val h = Harness("", fieldType = InputType.TYPE_CLASS_TEXT or type, setup = { it.liveWords = true })
+            h.tap("yhe"); assertEquals("yhe", h.editor.text.toString().lowercase())
+        }
+    }
+
     // Labs › Keyboard › Typing heat: every way a key goes in counts it once, and Delete not at all.
     @Test fun eachKeyTypedCountsOnceAndDeleteNever() {
         val h = Harness()

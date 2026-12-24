@@ -337,6 +337,33 @@ These are listed with their features; the bugs aren't in upstream's code.
   Most of what's still missed has no reading within one edit (two typos, names). The taps are synthetic, not
   recorded.
 
+### Words fix themselves as you type (Labs)
+
+- **Switch:** Labs › Keyboard › Words fix themselves as you type (off). Needs Autocorrect and Spatial autocorrect.
+- **What:** a port of iPhone Hex's lab (upstream #4351). The word being typed is read again as a whole after each letter
+  and the field shows its likeliest reading, so "yhe" turns into "the" at its third tap rather than at space. The strip's
+  left slot keeps what the keys typed; picking it puts it back, and twice is remembered. Delete right after the word takes
+  it back too; delete inside a changed word leaves the rest of it as typed.
+- **How:** `LiveWordDecoder` keeps 20 readings, one letter a tap, priced by where the taps landed, the word list and the
+  word before. `TypingWord.token` is what the field shows and `typed` what the keys typed. A changed letter is one edit.
+- **Differs from iPhone:** space decides from the letters typed, as it always has, and the live reading stands only where
+  that has nothing to say. iPhone keeps the reading, with its neural model's odds in it, which Android's model can't give
+  a letter at a time. Keeping it here made more words wrong after space, not fewer.
+- **Stays out:** password, URL, email and no-suggestion fields, caps lock, TalkBack, languages without a typing model.
+- **Benchmark:** `LiveWordsBench` (`HEX_BENCH_LIVE=en,de`) on the gate's 2,000 held-out sentences a language. Words wrong,
+  off → on; "after" is after space:
+
+  | | Just before space | After |
+  |---|---|---|
+  | English | 19.2% → 7.1% | 4.20% → 4.19% |
+  | English, Neural and Stronger autocorrect (a quarter) | 20.2% → 7.6% | 2.87% → 2.90% |
+  | Spanish | 20.0% → 6.8% | 7.79% → 7.78% |
+  | German | 25.0% → 7.8% | 5.71% → 5.62% |
+  | French | 31.5% → 20.2% | 6.82% → 6.74% |
+  | Italian | 25.3% → 10.7% | 6.40% → 6.27% |
+
+- **Tests:** `KeyboardAuditFixesTest`.
+
 ### Learn new words, more ways (Labs)
 
 - **Setting:** upstream's Labs › Keyboard › Learn new words, which learns a word when you tap it as typed or keep it
