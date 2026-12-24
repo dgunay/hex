@@ -21,7 +21,7 @@ class TypingHeatTest {
         heat.type(6.0, 3.0)
         assertTrue("seven", heat.lit)
         // An easy pace never does, however long; nor does the same speed for someone quicker.
-        for ((usual, speed) in listOf(4.5 to 3.8, 9.0 to 6.5)) {
+        for ((usual, speed) in listOf(4.5 to 3.6, 9.0 to 6.5)) {
             val other = TypingHeat(usual)
             other.type(speed, 30.0)
             assertFalse("$speed against $usual", other.lit)

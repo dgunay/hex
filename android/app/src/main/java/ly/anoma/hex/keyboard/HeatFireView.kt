@@ -69,8 +69,8 @@ internal class HeatFireView(context: Context, private val heat: TypingHeat) : Vi
         const val TALLEST = 0.8f
         /** About how wide a tongue of flame is. */
         const val UNIT_DP = 34f
-        /** The fire is drawn in square cells this big, in keeping with the dictation bar's dots. */
-        const val CELL_DP = 3f
+        /** The fire is drawn in square cells this big, as far apart as the dictation bar's dots. */
+        const val CELL_DP = 5f
 
         /** Layers of noise rise through a body that thins with height, so its edge breaks into tongues that sway, narrow and
          * come loose. The colour is the heat left at each point: pale yellow at the root, then yellow, orange and red. */

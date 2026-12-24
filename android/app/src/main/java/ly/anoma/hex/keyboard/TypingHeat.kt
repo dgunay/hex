@@ -82,9 +82,9 @@ internal class TypingHeat(usual: Double, private val learned: (Double) -> Unit =
         private const val FALL_S = 0.45
         private const val OUT = 0.004
         /** The share of your usual pace that is a streak, and how long the average must hold it to light the fire. The
-         * average itself takes several seconds to get there, so this is five to seven seconds of fast typing in all. */
-        private const val STREAK = 0.95
-        private const val STREAK_S = 1.0
+         * average itself takes several seconds to get there, so this is four to six seconds of fast typing in all. */
+        private const val STREAK = 0.88
+        private const val STREAK_S = 0.7
         /** The shares of your usual pace where a lit fire goes out and where it is at its tallest. */
         private const val COLD = 0.55
         private const val HOT = 1.35

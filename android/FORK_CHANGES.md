@@ -212,7 +212,7 @@ Each setting's commits still use the names it had when it was added. Commit hash
 ### Typing heat (Labs)
 
 - **Switch:** Labs › Keyboard › Typing heat (off).
-- **What:** a hot streak lights a fire behind the keys, in the gaps and beside them: five to seven seconds of typing
+- **What:** a hot streak lights a fire behind the keys, in the gaps and beside them: four to six seconds of typing
   faster than your own usual pace, which it learns, or longer at about that pace. Its height then trails your average pace, easing up and down, so single keys
   don't show, and is at its tallest, nearly the top row, about a third over the usual. It falls faster than it builds, is
   out a few seconds after you stop, and then takes another streak. The strip stays clear. Needs Android 13; the switch
@@ -221,7 +221,7 @@ Each setting's commits still use the names it had when it was added. Commit hash
   doesn't count. Nothing shows in password fields or with Android's animations off.
 - **Keeps:** one number, the usual pace in keys a second. Never which keys.
 - **How:** `KeyboardEngine` tells the surface a key went in, which only notes the time; `TypingHeat` has the pace;
-  `HeatFireView` draws the flames in 3 dp cells with a GPU shader (AGSL), at 60 frames a second, and stops once out.
+  `HeatFireView` draws the flames in 5 dp cells with a GPU shader (AGSL), at 60 frames a second, and stops once out.
 - **Tests:** `TypingHeatTest`.
 
 ## Fixes
