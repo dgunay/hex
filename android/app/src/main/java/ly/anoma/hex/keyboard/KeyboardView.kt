@@ -153,6 +153,12 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         addView(bars, LayoutParams(0, 0))
         addView(barsHint, LayoutParams(0, 0)) // under the big button, which slides over it
         strip.slid = { barsHint.alpha = 1f - it }
+        strip.slideArmed = { on ->
+            besideMark.setImageResource(if (on) R.drawable.ic_cancel else R.drawable.hex_mark)
+            barsHint.text = slideText(context, ime.feedback.hexKeyLeft, on)
+            barsHint.translationX = if (on) strip.armedShift() else 0f
+            if (on) barsHint.alpha = 1f
+        }
         addView(beside, LayoutParams(0, 0))
         addView(barsCancel, LayoutParams(0, 0))
     }

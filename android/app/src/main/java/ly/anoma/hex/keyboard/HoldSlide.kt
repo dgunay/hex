@@ -1,8 +1,11 @@
 package ly.anoma.hex.keyboard
 
 /** Labs › Keyboard › Slide to cancel: a held Hex key slid towards the other end of the keyboard (left, or right with the
- * Hex key on the left) discards the dictation; letting go anywhere short of that finishes it. */
+ * Hex key on the left) and let go there discards the dictation; let go anywhere short of that, or slid back, finishes it. */
 internal object HoldSlide {
+    /** Sliding back past this share of the way takes the cancel back: short of 1, so a thumb resting at the end doesn't
+     * flicker between the two. */
+    const val KEEP = 0.8f
     /** How far the finger slides to cancel, in dp: well past the drift of a thumb held still while talking. */
     const val CANCEL_DP = 88f
 
@@ -11,5 +14,6 @@ internal object HoldSlide {
     fun progress(dx: Float, hexKeyLeft: Boolean, density: Float): Float =
         ((if (hexKeyLeft) dx else -dx) / (CANCEL_DP * density)).coerceIn(0f, 1f)
 
-    fun cancels(progress: Float) = progress >= 1f
+    /** Whether letting go at [progress] cancels, given whether it would have until now ([armed]). */
+    fun cancels(progress: Float, armed: Boolean) = progress >= if (armed) KEEP else 1f
 }

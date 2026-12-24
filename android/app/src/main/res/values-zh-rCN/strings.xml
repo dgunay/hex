@@ -241,8 +241,9 @@
     <string name="hex_beside">按键旁的 Hex 按钮</string>
     <string name="hex_beside_detail">当“键盘宽度”在按键旁留出空间时，Hex 键所在一侧会显示一个大的 Hex 按钮：轻点开始听写，按住说话。</string>
     <string name="slide_cancel">滑动取消</string>
-    <string name="slide_cancel_detail">按住 Hex 键说话时，图标会变大。松开即写入，向左滑动则放弃（Hex 键在左侧时向右滑动）。</string>
+    <string name="slide_cancel_detail">按住 Hex 键说话时，图标会变大。松开即写入，向左滑动再松开则放弃（Hex 键在左侧时向右滑动），滑回则保留。</string>
     <string name="keyboard_slide_cancel">滑动取消</string>
+    <string name="keyboard_slide_release">松开取消</string>
     <string name="voice_bars">全键盘声音柱</string>
     <string name="voice_bars_detail">Hex 录音时，按键会换成随声音起伏的点阵柱，从底部发光。轻点它们或大 Hex 按钮即可结束。</string>
     <string name="key_gap_detail">在宽屏上，按键从中间稍微分开，方便拇指够到内侧的键。滑行输入可以跨过间隙。</string>

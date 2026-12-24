@@ -163,6 +163,9 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
     private val slideHint = TextView(context)
     /** How far along a hold's slide is to cancelling, 0 to 1, for the hint over the voice bars. */
     var slid: ((Float) -> Unit)? = null
+    /** The slide went far enough that letting go cancels, for the big button and its hint. */
+    var slideArmed: ((Boolean) -> Unit)? = null
+    private var armed = false
 
     init {
         // Everything centres on the line Gboard's toolbar icons sit on, a little above the middle.
@@ -385,14 +388,16 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
                 }
             }
             MotionEvent.ACTION_UP -> {
+                val discard = armed
                 removeCallbacks(hold); v.isPressed = false; endSlide()
-                if (held) ime.finishSpeech() else if (tracking) v.performClick()
+                if (held && discard) ime.cancelSpeech() else if (held) ime.finishSpeech() else if (tracking) v.performClick()
                 held = false; tracking = false
             }
             MotionEvent.ACTION_CANCEL -> {
+                val discard = armed
                 removeCallbacks(hold); endSlide()
                 // A cancelled hold that discards plays Labs › Dictation sounds' cancel sound, as ✕ does: it is a discard.
-                if (held) { if (DictationField.cancelledHoldFinishes(ime.isInputViewShown && isShown)) ime.finishSpeech() else ime.cancelSpeech() }
+                if (held) { if (!discard && DictationField.cancelledHoldFinishes(ime.isInputViewShown && isShown)) ime.finishSpeech() else ime.cancelSpeech() }
                 held = false; tracking = false; v.isPressed = false
             }
         }
@@ -405,25 +410,37 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         slid?.invoke(0f)
     }
 
-    /** The key follows the finger, by its place on the screen since the key itself moves; far enough, the dictation is
-     * discarded at once, as ✕ does. */
+    /** The key follows the finger, by its place on the screen since the key itself moves; far enough, letting go
+     * discards the dictation, and sliding back keeps it. */
     private fun slideTo(rawX: Float) {
         val progress = HoldSlide.progress(rawX - originRawX, hexKeyLeft, density)
-        if (HoldSlide.cancels(progress)) {
-            held = false; tracking = false; slideKey.isPressed = false
-            endSlide()
-            ime.cancelSpeech()
-            return
+        val cancels = HoldSlide.cancels(progress, armed)
+        if (cancels != armed) {
+            arm(cancels)
+            tap(context, ime.feedback.haptics, if (cancels) Tap.Press else Tap.Release, ime.feedback.vibrationPercent)
         }
         slideKey.translationX = progress * HoldSlide.CANCEL_DP * density * (if (hexKeyLeft) 1 else -1)
-        slideHint.alpha = 1f - progress
-        slid?.invoke(progress)
+        if (!armed) { slideHint.alpha = 1f - progress; slid?.invoke(progress) }
     }
+
+    /** Letting go now cancels ([on]): the held key shows ✕ and the hint, clear of the key, says so. */
+    private fun arm(on: Boolean) {
+        armed = on
+        if (slideKey === hexKey) mark.setImageResource(if (on) R.drawable.ic_cancel else R.drawable.hex_mark)
+        scope.visibility = if (on) INVISIBLE else VISIBLE
+        slideHint.text = slideText(context, hexKeyLeft, on)
+        slideHint.translationX = if (on) armedShift() else 0f
+        if (on) slideHint.alpha = 1f
+        if (slideKey !== hexKey) slideArmed?.invoke(on)
+    }
+    /** How far the key has moved over the hint's place once letting go cancels. */
+    fun armedShift() = HoldSlide.CANCEL_DP * density * (if (hexKeyLeft) 1 else -1)
 
     /** The hold is over, however it ended: the key goes back to its place and size. */
     private fun endSlide() {
         if (!sliding) return
         sliding = false
+        if (armed) arm(false)
         slideKey.animate().translationX(0f).setDuration(160).start()
         slideGrows.animate().scaleX(1f).scaleY(1f).translationX(0f).setDuration(160).start()
         showSlide()
@@ -793,8 +810,8 @@ internal data class UndoLook(val label: Boolean, val noteLines: Int)
 internal fun undoLook(shared: Boolean) = if (shared) UndoLook(label = false, noteLines = 2) else UndoLook(label = true, noteLines = 1)
 
 /** Labs › Keyboard › Slide to cancel's hint, pointing the way the key slides. */
-internal fun slideText(context: Context, hexKeyLeft: Boolean) =
-    context.getString(R.string.keyboard_slide_cancel).let { if (hexKeyLeft) "$it  ›" else "‹  $it" }
+internal fun slideText(context: Context, hexKeyLeft: Boolean, armed: Boolean = false) =
+    if (armed) context.getString(R.string.keyboard_slide_release) else context.getString(R.string.keyboard_slide_cancel).let { if (hexKeyLeft) "$it  ›" else "‹  $it" }
 
 /** How long a dictation's note ("No speech heard") holds the strip's line before the idle hint comes back. */
 private const val NOTE_MS = 5_000L

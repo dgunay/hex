@@ -201,8 +201,9 @@ Each setting's commits still use the names it had when it was added. Commit hash
 - **Switch:** Labs › Keyboard › Slide to cancel (off).
 - **What:** while the Hex key, or Hex button beside the keys, is held to talk, it keeps the Hex mark, a little larger,
   instead of ✓. Letting go writes what was said, as before. Sliding it 88 dp left (right with the Hex key on the left)
-  throws the dictation away at once: the key follows the finger and a "Slide to cancel" hint, in ✕'s place, fades on
-  the way. Sliding part of the way and letting go still writes. A tap's hands-free dictation keeps ✓ and ✕, and a slide
+  and letting go there throws the dictation away: the key follows the finger while a "Slide to cancel" hint, in ✕'s
+  place, fades, then the key turns into ✕ with a tick and the hint says "Let go to cancel". Sliding back, or letting go
+  part of the way, still writes. A tap's hands-free dictation keeps ✓ and ✕, and a slide
   before the hold starts still opens the Hex menu. Holding space, comma or a hardware shortcut to talk is unchanged.
 - **Why:** the thumb holding the key can't reach ✕ without lifting, and lifting finishes.
 - **How:** `StripView.hexTouch` runs it for both keys; `HoldSlide` has the distance.
