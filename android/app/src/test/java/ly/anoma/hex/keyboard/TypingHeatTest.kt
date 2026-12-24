@@ -65,7 +65,9 @@ class TypingHeatTest {
     @Test fun theUsualPaceFollowsYoursAndIgnoresPauses() {
         var saved = 0.0
         val heat = TypingHeat(4.5) { saved = it }
-        repeat(60) { heat.type(7.0, 6.0); now += 20_000 }
+        repeat(10) { heat.type(7.0, 6.0); now += 20_000 }
+        assertTrue("a few streaks: ${heat.usual}", heat.usual < 5.1)
+        repeat(300) { heat.type(7.0, 6.0); now += 20_000 }
         assertEquals(7.0, heat.usual, 0.4)
         assertEquals(heat.usual, saved, 0.0)
     }

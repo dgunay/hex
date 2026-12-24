@@ -92,7 +92,8 @@ internal class TypingHeat(usual: Double, private val learned: (Double) -> Unit =
         private const val FORGET_MS = 60_000L
         private const val PAUSE_MS = 2_000L
         private const val STRETCH = 40
-        private const val LEARN = 0.1
+        /** Slow, over thousands of keys: chasing streaks mustn't make the next one harder to earn. */
+        private const val LEARN = 0.02
         private const val SLOWEST = 1.0
         private const val FASTEST = 15.0
     }
