@@ -312,6 +312,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     var digitSlips by remember(revision) { mutableStateOf(typing.digitSlips) }
     var hexBeside by remember(revision) { mutableStateOf(typing.hexBeside) }
     var voiceBars by remember(revision) { mutableStateOf(typing.voiceBars) }
+    var typingHeat by remember(revision) { mutableStateOf(typing.typingHeat) }
     var slideCancel by remember(revision) { mutableStateOf(typing.slideCancel) }
     val testOnHome = remember(revision) { typing.testKeyboardOnHome }
     // A hidden field or leaving Labs shows the saved line again, never an unsaved draft.
@@ -797,6 +798,10 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 // Labs › Keyboard › Slide to cancel: off, a held Hex key shows ✓ and only ✕ discards.
                                 Toggle(stringResource(R.string.slide_cancel), stringResource(R.string.slide_cancel_detail),
                                     slideCancel, noteLines = Int.MAX_VALUE) { typing.slideCancel = it; slideCancel = it }
+                                Rule()
+                                // Labs › Keyboard › Typing heat: off, nothing burns behind the keys.
+                                Toggle(stringResource(R.string.typing_heat), stringResource(R.string.typing_heat_detail),
+                                    typingHeat, noteLines = Int.MAX_VALUE) { typing.typingHeat = it; typingHeat = it }
                                 Rule()
                                 // Labs › Keyboard › Number pad for card codes: off, such a field opens on the letters.
                                 Toggle(stringResource(R.string.card_code_pad), stringResource(R.string.card_code_pad_detail),

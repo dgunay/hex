@@ -240,6 +240,8 @@
     <string name="digit_slips_detail">与字母一起输入的数字行数字会被视为误触了它下方的字母，例如 6et 会改为 yet。本来就带数字的词（mp3、2nd）保持不变。</string>
     <string name="hex_beside">按键旁的 Hex 按钮</string>
     <string name="hex_beside_detail">当“键盘宽度”在按键旁留出空间时，Hex 键所在一侧会显示一个大的 Hex 按钮：轻点开始听写，按住说话。</string>
+    <string name="typing_heat">打字热度</string>
+    <string name="typing_heat_detail">保持快速打字，按键后面的火焰会越烧越高，颜色从蓝变黄、变橙、再变红。红色以你平时的速度为准：Hex 只记住你的平均速度，不记录输入内容。</string>
     <string name="slide_cancel">滑动取消</string>
     <string name="slide_cancel_detail">按住 Hex 键说话时，图标会变大。松开即写入，向左滑动再松开则放弃（Hex 键在左侧时向右滑动），滑回则保留。</string>
     <string name="keyboard_slide_cancel">滑动取消</string>

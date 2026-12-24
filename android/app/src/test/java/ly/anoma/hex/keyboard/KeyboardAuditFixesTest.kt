@@ -137,6 +137,8 @@ class KeyboardAuditFixesTest {
     }
 
     private class RecordingSurface : KeyboardSurface {
+        var keyed = 0
+        override fun keyed(count: Int) { keyed += count }
         var lastPage: KeyboardPage? = null
         var lastShown: List<Suggestion?> = emptyList()
         override fun showPage(page: KeyboardPage) { lastPage = page }
@@ -220,6 +222,19 @@ class KeyboardAuditFixesTest {
                 now += 80
             }
         }
+    }
+
+    // Labs › Keyboard › Typing heat: every way a key goes in counts it once, and Delete not at all.
+    @Test fun eachKeyTypedCountsOnceAndDeleteNever() {
+        val h = Harness()
+        h.tap("hello"); assertEquals(5, h.surface.keyed)
+        h.engine.space(); assertEquals(6, h.surface.keyed)
+        h.engine.type(","); assertEquals(7, h.surface.keyed)
+        h.engine.type(" "); assertEquals(8, h.surface.keyed)
+        // A letter joined to a number goes in as plain text, not through the word model.
+        h.engine.type("4"); h.tap("th"); assertEquals(11, h.surface.keyed)
+        h.engine.delete(); h.engine.delete(); assertEquals(11, h.surface.keyed)
+        h.engine.enter(); assertEquals(12, h.surface.keyed)
     }
 
     // Instagram's message box asks for no suggestions (TEXT|NO_SUGGESTIONS|…): space leaves "teh" as typed there, but

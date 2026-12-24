@@ -421,6 +421,15 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var slideCancel: Boolean
         get() = prefs.getBoolean(SLIDE_CANCEL, false)
         set(value) { prefs.edit().putBoolean(SLIDE_CANCEL, value).apply() }
+    /** Labs › Keyboard › Typing heat ([ly.anoma.hex.keyboard.TypingHeat]): a fire behind the keys that rises and reddens
+     * as you type faster. Off by default. */
+    var typingHeat: Boolean
+        get() = prefs.getBoolean(TYPING_HEAT, false)
+        set(value) { prefs.edit().putBoolean(TYPING_HEAT, value).apply() }
+    /** Typing heat's one memory: your usual pace, in keys a second. */
+    var usualPace: Double
+        get() = prefs.getFloat(USUAL_PACE, ly.anoma.hex.keyboard.TypingHeat.START.toFloat()).toDouble()
+        set(value) { prefs.edit().putFloat(USUAL_PACE, value.toFloat()).apply() }
     /** Labs › Keyboard › Voice bars across the keyboard: while Hex records, dot bars in the keys' place. Off by default. */
     var voiceBars: Boolean
         get() = prefs.getBoolean(VOICE_BARS, false)
@@ -573,6 +582,8 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val DIGIT_SLIPS = "digitSlips"
         const val HEX_BESIDE = "hexBeside"
         const val VOICE_BARS = "voiceBars"
+        const val TYPING_HEAT = "typingHeat"
+        const val USUAL_PACE = "usualPace"
         const val SLIDE_CANCEL = "slideCancel"
         const val HEX_KEY_LEFT = "hexKeyLeft"
         const val PRIVATE_FIELD_ICON = "privateFieldIcon"

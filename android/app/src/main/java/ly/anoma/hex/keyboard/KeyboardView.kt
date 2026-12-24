@@ -192,6 +192,8 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
+        // The fire burns behind the keys from the window's bottom edge, edge to edge, and never behind the strip.
+        fire?.layout(0, keys.top, r - l, b - t)
         // The bars take the strip, the keys' rows and the space beside them, edge to edge.
         if (bars.visibility == VISIBLE) bars.layout(0, stripBox.top, r - l, stripBox.top + bars.measuredHeight)
         val margin = (BESIDE_MARGIN * resources.displayMetrics.density).toInt()
@@ -254,6 +256,17 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         } else if (pinyinGrid.visibility == VISIBLE) { pinyinGrid.visibility = GONE; keys.visibility = VISIBLE }
     }
     override fun toolsChanged() = strip.update()
+    // Labs › Keyboard › Typing heat: the fire behind the keys, made the first time a key feeds it.
+    private var fire: HeatFireView? = null
+    /** Never in a password field, whose rhythm is nobody's business, nor with Android's animations off. */
+    override fun keyed(count: Int) {
+        if (!ime.feedback.typingHeat || compact || keys.visibility != VISIBLE || strip.recording || ime.engine.secure ||
+            !android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        val burning = fire ?: HeatFireView(context, TypingHeat(ime.feedback.usualPace) { ime.feedback.usualPace = it }).also {
+            fire = it; addView(it, 0, LayoutParams(0, 0)) // first, so everything draws over it
+        }
+        burning.key(count)
+    }
     /** Mark a problem's note: shown while open (null hides it), redrawn as it changes. */
     fun note(note: NoteText?) = noteRow.show(note)
     fun noteChanged() = noteRow.changed()

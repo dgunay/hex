@@ -209,6 +209,20 @@ Each setting's commits still use the names it had when it was added. Commit hash
 - **How:** `StripView.hexTouch` runs it for both keys; `HoldSlide` has the distance.
 - **Tests:** `HoldSlideTest`.
 
+### Typing heat (Labs)
+
+- **Switch:** Labs › Keyboard › Typing heat (off).
+- **What:** a fire of square cells burns behind the keys, in the gaps and beside them, while you type. Each key feeds it
+  and it burns out in a second or two. As a pace is kept up over several seconds it rises from the keyboard's bottom
+  edge towards the top row and goes blue, yellow, orange, red. It cools slowly, so typing on after a short pause picks up
+  nearly where it was. Red is about a fifth over your own usual pace, which it learns. The strip stays clear.
+- **Counts:** letters, marks, space and Enter, from the keys or a hardware keyboard; a swiped word is five keys. Delete
+  doesn't count. Nothing shows in password fields or with Android's animations off.
+- **Keeps:** one number, the usual pace in keys a second. Never which keys.
+- **How:** `KeyboardEngine` tells the surface a key went in, which only notes the time; `TypingHeat` has the pace and colours;
+  `HeatFireView` draws one small bitmap 20 times a second and stops once out.
+- **Tests:** `TypingHeatTest`.
+
 ## Fixes
 
 The fork's fixes to upstream's code are upstream now (see [Dropped because upstream built it](#dropped-because-upstream-built-it)).

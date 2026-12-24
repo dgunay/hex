@@ -948,10 +948,10 @@ internal class KeyboardEngine(
         if (searched(text)) return
         logAfter { "letter $text @${x.toInt()},${y.toInt()}" + (if (explicit) " explicit" else "") + (if (!aimed) " unaimed" else "") }
         if (!target.connected) return
-        if (hangulKey(text) && composeHangul(text[0])) return
+        if (hangulKey(text) && composeHangul(text[0])) { surface?.keyed(); return }
         if (pinyinTyping() && !symbols && text.length == 1 && text[0].lowercaseChar() in 'a'..'z') {
             edited(); if (pinyin?.composing != true) { resetTyping(); clearSpaces(); showStrip(emptyList()) }
-            pinyin!!.letter(text[0]); inputDone(); return
+            pinyin!!.letter(text[0]); inputDone(); surface?.keyed(); return
         }
         val speed = keyIn()
         edited(); kept.drop()
@@ -980,6 +980,7 @@ internal class KeyboardEngine(
             showSuggestions(w)
         } else resetTyping()
         inputDone()
+        surface?.keyed()
     }
     /** Labs › Keyboard › Hardware keyboard: whether a physical keyboard's letters and spaces are typed through the word
      * model here — a plain word field whose language has a typing model of its own. A password field, an email, URL or
@@ -1028,6 +1029,7 @@ internal class KeyboardEngine(
         w.hardwareLetter(text)
         showSuggestions(w)
         inputDone()
+        surface?.keyed()
         return true
     }
 
@@ -1201,6 +1203,7 @@ internal class KeyboardEngine(
         if (searched(" ")) return
         logAfter { "space" + (point?.let { " @${it.x.toInt()},${it.y.toInt()}" } ?: "") }
         if (!target.connected) return
+        surface?.keyed()
         if (pinyin?.showing == true && pinyin.space()) { edited(); inputDone(); return }
         keyIn()
         edited()
@@ -1306,6 +1309,7 @@ internal class KeyboardEngine(
         // A mark or digit committed over a physical keyboard's word would replace it, as commitText does.
         endComposing()
         if (value == " ") { space(); return }
+        surface?.keyed()
         if (pinyinTyping() && !symbols && value.length == 1 && value[0].lowercaseChar() in 'a'..'z') {
             if (pinyin?.composing != true) { resetTyping(); clearSpaces(); showStrip(emptyList()) }
             pinyin!!.letter(value[0]); inputDone(); return
@@ -1550,6 +1554,7 @@ internal class KeyboardEngine(
     fun enter() {
         emojiQuery?.let { it.enter(); return }
         logAfter { "enter" }
+        surface?.keyed()
         if (pinyin?.showing == true && pinyin.enter()) return
         edited()
         endComposing()
@@ -1825,6 +1830,7 @@ internal class KeyboardEngine(
         swipeAnchor = advanceBefore(b, 0, inserted)
         showStrip(alternatives.map { Suggestion(it, Suggestion.Kind.Word) })
         inputDone()
+        surface?.keyed(TypingHeat.SWIPED)
     }
 
     /** A swipe that read as nothing, was cancelled, or was a tap that slid: nothing goes in. */

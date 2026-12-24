@@ -19,6 +19,8 @@ internal interface KeyboardSurface {
     fun undoDictation(shown: Boolean)
     /** The strip's tools changed (Labs › Keyboard › Keyboard tools): Undo follows the last autocorrection. */
     fun toolsChanged() {}
+    /** [count] keys were typed, never which: Labs › Keyboard › Typing heat. Delete doesn't count. */
+    fun keyed(count: Int = 1) {}
     /** The letter keys' centres, for reading a word you went back to (Keyboard › Fix earlier words). */
     fun keyGrid(): KeyGrid? = null
 }
