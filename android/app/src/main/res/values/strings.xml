@@ -266,6 +266,9 @@
     <string name="digit_slips_detail">A number row digit typed with letters is read as a slip for the letter under it, so 6et becomes yet. Words meant with a digit (mp3, 2nd) stay.</string>
     <string name="hex_beside">Hex button beside the keys</string>
     <string name="hex_beside_detail">When Keyboard width leaves space beside the keys, a big Hex button fills it on the Hex key\'s side: tap to dictate, hold to talk.</string>
+    <string name="slide_cancel">Slide to cancel</string>
+    <string name="slide_cancel_detail">While you hold the Hex key to talk, its icon grows. Let go to write what you said, or slide it left to throw it away (right, with the Hex key on the left).</string>
+    <string name="keyboard_slide_cancel">Slide to cancel</string>
     <string name="voice_bars">Voice bars across the keyboard</string>
     <string name="voice_bars_detail">While Hex records, the keys give way to bars of dots that rise with your voice, lit from below. Tap them, or the big Hex button, to finish.</string>
     <string name="key_gap_detail">On a wide screen, the keys part a little down the middle so your thumbs reach the inner ones. Swiping crosses the gap.</string>

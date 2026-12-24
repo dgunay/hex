@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import androidx.core.view.children
 import androidx.core.view.doOnPreDraw
 import ly.anoma.hex.R
+import ly.anoma.hex.useInter
 import ly.anoma.hex.speech.SpeechPhase
 import ly.anoma.hex.typing.Suggestion
 
@@ -73,6 +74,13 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         setOnClickListener { ime.cancelSpeech() }
         visibility = GONE
     }
+    /** Labs › Keyboard › Slide to cancel's hint in the voice bars' ✕'s place while the big Hex button is held. */
+    private val barsHint = android.widget.TextView(context).apply {
+        useInter(550); setTextColor(context.getColor(R.color.ink)); maxLines = 1
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16f)
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        visibility = GONE
+    }
     /** The strip's row, which the voice bars cover (and hide) while they show. */
     private lateinit var stripBox: FrameLayout
     private val beside = FrameLayout(context).apply {
@@ -93,7 +101,7 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
             // A dictation this button starts (a tap or a hold) is the one Voice bars covers the keyboard for.
             val idle = !recording()
             if (e.actionMasked == MotionEvent.ACTION_DOWN && idle) fromBeside = true
-            val handled = strip.hexTouch(v, e)
+            val handled = strip.hexTouch(v, e, besideMark)
             // A touch here that started nothing (slid off, or a hold not yet long enough) leaves the next start to
             // whichever key makes it.
             if ((e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) && !recording())
@@ -143,6 +151,8 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         // Takes no room in the column: onMeasure and onLayout put it beside the keys, in the padding, which is drawn.
         clipToPadding = false
         addView(bars, LayoutParams(0, 0))
+        addView(barsHint, LayoutParams(0, 0)) // under the big button, which slides over it
+        strip.slid = { barsHint.alpha = 1f - it }
         addView(beside, LayoutParams(0, 0))
         addView(barsCancel, LayoutParams(0, 0))
     }
@@ -168,6 +178,7 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
                 MeasureSpec.makeMeasureSpec(stripBox.measuredHeight + keys.measuredHeight, MeasureSpec.EXACTLY))
             val round = MeasureSpec.makeMeasureSpec((CANCEL_SIZE * density).toInt(), MeasureSpec.EXACTLY)
             barsCancel.measure(round, round)
+            barsHint.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
         }
         if (shown) beside.measure(MeasureSpec.makeMeasureSpec(minOf(side - 2 * margin, (BESIDE_MAX * density).toInt()), MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec((keys.measuredHeight - 2 * margin).coerceAtLeast(0), MeasureSpec.EXACTLY))
@@ -196,6 +207,9 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
             val c = barsCancel.measuredWidth; val top = beside.top + (beside.measuredHeight - c) / 2
             val x = if (ime.feedback.hexKeyLeft) left + w + 2 * margin else left - 2 * margin - c
             barsCancel.layout(x, top, x + c, top + c)
+            val h = barsHint.measuredWidth; val hintTop = beside.top + (beside.measuredHeight - barsHint.measuredHeight) / 2
+            val hintX = if (ime.feedback.hexKeyLeft) left + w + 2 * margin else left - 2 * margin - h
+            barsHint.layout(hintX, hintTop, hintX + h, hintTop + barsHint.measuredHeight)
         }
     }
 
@@ -331,15 +345,20 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
             keys.visibility == VISIBLE) VISIBLE else GONE
         if (bars.visibility != barsWanted) {
             if (barsWanted == VISIBLE) bars.clear()
-            bars.visibility = barsWanted; barsCancel.visibility = barsWanted
+            bars.visibility = barsWanted
             // The strip keeps its room (the keyboard's height doesn't jump) under the bars, which take its touches, and
             // TalkBack skips it. Not INVISIBLE: the strip's Hex key still runs a hold from the big ✓, and reads isShown.
             stripBox.importantForAccessibility = if (barsWanted == VISIBLE) IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 else IMPORTANT_FOR_ACCESSIBILITY_AUTO
             requestLayout()
         }
-        besideMark.visibility = if (idle) VISIBLE else GONE
-        besideCheck.visibility = if (idle) GONE else VISIBLE
+        // Labs › Keyboard › Slide to cancel: held, the big button keeps the mark, and its hint stands in for ✕.
+        val sliding = recording && strip.sliding
+        barsCancel.visibility = if (sliding) GONE else barsWanted
+        if (sliding) barsHint.text = slideText(context, ime.feedback.hexKeyLeft)
+        barsHint.visibility = if (sliding) barsWanted else GONE
+        besideMark.visibility = if (idle || sliding) VISIBLE else GONE
+        besideCheck.visibility = if (idle || sliding) GONE else VISIBLE
         beside.contentDescription = context.getString(when {
             idle -> R.string.keyboard_hex
             phase == SpeechPhase.Transcribing -> R.string.keyboard_transcribing

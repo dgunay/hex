@@ -196,6 +196,18 @@ Each setting's commits still use the names it had when it was added. Commit hash
   waveform) move from the first moment instead of about half a second later; Whisper still gets the muted audio; `KeyboardView` lays it over the strip and keys and feeds it the
   level `setLevel` gets.
 
+### Slide to cancel (Labs)
+
+- **Switch:** Labs › Keyboard › Slide to cancel (off).
+- **What:** while the Hex key, or Hex button beside the keys, is held to talk, it keeps the Hex mark, a little larger,
+  instead of ✓. Letting go writes what was said, as before. Sliding it 88 dp left (right with the Hex key on the left)
+  throws the dictation away at once: the key follows the finger and a "Slide to cancel" hint, in ✕'s place, fades on
+  the way. Sliding part of the way and letting go still writes. A tap's hands-free dictation keeps ✓ and ✕, and a slide
+  before the hold starts still opens the Hex menu. Holding space, comma or a hardware shortcut to talk is unchanged.
+- **Why:** the thumb holding the key can't reach ✕ without lifting, and lifting finishes.
+- **How:** `StripView.hexTouch` runs it for both keys; `HoldSlide` has the distance.
+- **Tests:** `HoldSlideTest`.
+
 ## Fixes
 
 The fork's fixes to upstream's code are upstream now (see [Dropped because upstream built it](#dropped-because-upstream-built-it)).

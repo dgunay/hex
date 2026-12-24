@@ -416,6 +416,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var hexBeside: Boolean
         get() = prefs.getBoolean(HEX_BESIDE, false)
         set(value) { prefs.edit().putBoolean(HEX_BESIDE, value).apply() }
+    /** Labs › Keyboard › Slide to cancel ([ly.anoma.hex.keyboard.HoldSlide]): while the Hex key is held to talk it grows,
+     * and sliding it away discards the dictation. Off by default. */
+    var slideCancel: Boolean
+        get() = prefs.getBoolean(SLIDE_CANCEL, false)
+        set(value) { prefs.edit().putBoolean(SLIDE_CANCEL, value).apply() }
     /** Labs › Keyboard › Voice bars across the keyboard: while Hex records, dot bars in the keys' place. Off by default. */
     var voiceBars: Boolean
         get() = prefs.getBoolean(VOICE_BARS, false)
@@ -568,6 +573,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val DIGIT_SLIPS = "digitSlips"
         const val HEX_BESIDE = "hexBeside"
         const val VOICE_BARS = "voiceBars"
+        const val SLIDE_CANCEL = "slideCancel"
         const val HEX_KEY_LEFT = "hexKeyLeft"
         const val PRIVATE_FIELD_ICON = "privateFieldIcon"
         const val HOLD_SPACE = "holdSpace"
