@@ -603,10 +603,34 @@ class KeyboardAuditFixesTest {
         assertEquals("say teh. the,", h.editor.text.toString())
         h.engine.delete()
         assertEquals("say teh. teh", h.editor.text.toString())
-        assertTrue(h.prefs.blocked("en", "teh", "the"))
+        assertFalse(h.prefs.blocked("en", "teh", "the"))
 
+        // It counts once the word ends as it was typed.
         h.engine.type("!")
         assertEquals("say teh. teh!", h.editor.text.toString())
+        assertTrue(h.prefs.blocked("en", "teh", "the"))
+    }
+
+    @Test fun takingAFixBackOnlyToRetypeTheWordDoesNotTurnItDown() {
+        val h = Harness("say ")
+        repeat(3) {
+            // Delete puts "teh" back, and more deletes clear it: the fix was right.
+            h.tap("teh"); h.engine.space()
+            assertEquals("say the ", h.editor.text.toString())
+            repeat(4) { h.engine.delete() }
+            assertEquals("say ", h.editor.text.toString())
+            // Or a letter follows it before it is cleared.
+            h.tap("teh"); h.engine.space(); h.engine.delete(); h.tap("a")
+            repeat(4) { h.engine.delete() }
+            assertEquals("say ", h.editor.text.toString())
+        }
+        assertFalse(h.prefs.blocked("en", "teh", "the"))
+        // Kept with space twice, it is turned down.
+        repeat(2) { h.tap("teh"); h.engine.space(); h.engine.delete(); h.engine.space() }
+        assertEquals("say teh teh ", h.editor.text.toString())
+        assertTrue(h.prefs.blocked("en", "teh", "the"))
+        h.tap("teh"); h.engine.space()
+        assertEquals("say teh teh teh ", h.editor.text.toString())
     }
 
     @Test fun explicitApostropheKeepsContractionTrackingWhilePreservingFrenchElisions() {

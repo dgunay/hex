@@ -31,19 +31,24 @@ internal object LearnedWords {
     }
 }
 
-/** Labs › Keyboard › Learn new words: the spelling an undone autocorrection put back, waiting to be kept. It counts as
+/** The spelling an undone autocorrection put back, waiting to be kept: only then is the fix turned down
+ * ([TypingPreferences.undo]) and, with Labs › Keyboard › Learn new words, the spelling learned. It counts as
  * kept only once that same word ends unchanged (space or a closing mark) with the text before the cursor exactly as
- * the undo left it ([anchor]); any delete, letter or other edit [drop]s it, so holding Delete never teaches a typo. */
+ * the undo left it ([anchor]); any delete, letter or other edit [drop]s it, so holding Delete, or taking a fix back only to retype the word, never
+ * teaches a typo or turns a fix down. */
 internal class PendingKeep {
-    /** The word, its typing model's language and the text before it. */
-    data class Kept(val word: String, val language: String, val before: String)
+    /** The word, its typing model's language, the text before it, and the fix undone: [original] became [replacement].
+     * Of two words a missed space joined ([joined]), neither is a word the person kept, though the fix was turned down. */
+    data class Kept(val word: String, val language: String, val before: String, val original: String, val replacement: String) {
+        val joined get() = ' ' in original
+    }
     private var kept: Kept? = null
     private var anchor = ""
 
-    /** An autocorrection of [original] was undone, putting back [word] after [before]; [anchor] is the text before the
-     * cursor right after it. Of two words a missed space joined, neither is a word the person kept. */
-    fun undone(original: String, word: String, language: String, before: String, anchor: String) {
-        kept = if (' ' in original) null else Kept(word, language, before)
+    /** An autocorrection of [original] to [replacement] was undone, putting back [word] after [before]; [anchor] is the
+     * text before the cursor right after it. */
+    fun undone(original: String, replacement: String, word: String, language: String, before: String, anchor: String) {
+        kept = Kept(word, language, before, original, replacement)
         this.anchor = anchor
     }
     fun drop() { kept = null }

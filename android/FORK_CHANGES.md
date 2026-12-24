@@ -237,6 +237,16 @@ The fork's fixes to upstream's code are upstream now (see [Dropped because upstr
   suggestions; `HexKeyboard.noteDone` puts back the idle hint. Voice-only mode's bar keeps its own 1.2 s.
 - **Commit:** Android Keyboard: a dictation's note leaves the strip after 5 s or when you type.
 
+### Taking a fix back only to retype the word doesn't turn it down
+
+- **What:** Delete right after a fix puts back what was typed, and doing that twice stops Hex making that fix. It now
+  counts only once the word ends as it was put back (space or a closing mark). Before, Delete alone counted, so
+  deleting "the" to type another word twice left "rhe" uncorrected for good. In one typing log, what was typed was
+  still there 8 seconds later after 7 of 62 counted undos.
+- **How:** `PendingKeep`, which already waited for this before Learn new words learns a word, now holds the fix too, and
+  `KeyboardEngine.learnKept` calls `TypingPreferences.undo`. Taps on what was typed in the strip count at once, as before.
+- **Commit:** Android Keyboard: a fix taken back counts as turned down only if the word is kept.
+
 ### Corrections to tap in fields that ask for no suggestions
 
 - **What:** in a field that asks for no suggestions (Instagram's message box, the Google app's search), the strip

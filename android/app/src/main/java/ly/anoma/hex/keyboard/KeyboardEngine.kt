@@ -1177,12 +1177,14 @@ internal class KeyboardEngine(
 
     private fun sameSpelling(a: String, b: String) = a.replace('\u2019', '\'') == b.replace('\u2019', '\'')
 
-    /** Labs › Keyboard › Learn new words: the word an undone autocorrection put back ends unchanged here, [b] the text
-     * before the cursor as it ends: it is a spelling you kept. */
+    /** The word an undone autocorrection put back ends unchanged here, [b] the text before the cursor as it ends: the fix
+     * is turned down, and with Labs › Keyboard › Learn new words it is a spelling you kept. */
     private fun learnKept(b: String) {
         val w = word
         val k = kept.ended(b, w?.token, w?.decoder?.model?.language) ?: return
-        learn(w ?: return, k.word, k.before)
+        // A no-learning field still took the undo; only the rejection is not remembered for next time.
+        if (learnsTyping) feedback.undo(k.language, k.original, k.replacement)
+        if (!k.joined) learn(w ?: return, k.word, k.before)
     }
 
     /** Labs › Keyboard › Learn new words: [typed], kept as typed after [before], joins the personal dictionary when no
@@ -1751,8 +1753,6 @@ internal class KeyboardEngine(
     private fun revert(last: Undo): Boolean {
         val b = before()
         if (!endsWith(last.committed) || !replace(last.committed, last.original)) return false
-        // A no-learning field still takes the undo; only the rejection is not remembered for next time.
-        if (learnsTyping) feedback.undo(last.language, last.original, last.replacement)
         // Adaptive touch: the word kept as typed over the fix teaches where its taps meant to go.
         teacher?.undone(last.original)
         // Looser fast taps: an undone correction of a fast word says its taps were read too loosely.
@@ -1760,9 +1760,9 @@ internal class KeyboardEngine(
         val typed = last.original.substringAfterLast(' ')
         val after = advanceBefore(b, last.committed.length, last.original)
         prefix = after.dropLast(typed.length).takeLast(40); word?.restored(typed, prefix)
-        // Labs › Keyboard › Learn new words: kept only once the word ends unchanged ([learnKept]); one of two words a
-        // missed space joined is not a word the person kept.
-        kept.undone(last.original, typed, last.language, prefix, after)
+        // The fix is turned down, and the word learned, only once it ends unchanged ([learnKept]): Delete right after a
+        // fix is as often the start of retyping the word.
+        kept.undone(last.original, last.replacement, typed, last.language, prefix, after)
         if (expectedCaret >= 0) recordExpectedCaret(expectedCaret + last.original.length - last.committed.length)
         return true
     }

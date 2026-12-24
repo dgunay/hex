@@ -57,11 +57,11 @@ class LearnedWordsTest {
     }
 
     // An undone autocorrection of "tailscale" leaves "I use tailscale" before the cursor.
-    private fun undone() = PendingKeep().apply { undone("tailscale", "tailscale", "en", "I use ", "I use tailscale") }
+    private fun undone() = PendingKeep().apply { undone("tailscale", "tail scale", "tailscale", "en", "I use ", "I use tailscale") }
 
     @Test fun anUndoneWordEndedUnchangedIsKept() {
         val pending = undone()
-        assertEquals(PendingKeep.Kept("tailscale", "en", "I use "), pending.ended("I use tailscale", "tailscale", "en"))
+        assertEquals(PendingKeep.Kept("tailscale", "en", "I use ", "tailscale", "tail scale"), pending.ended("I use tailscale", "tailscale", "en"))
         // Once ended, nothing waits: a second space keeps nothing.
         assertNull(pending.ended("I use tailscale", "tailscale", "en"))
     }
@@ -77,8 +77,9 @@ class LearnedWordsTest {
     }
 
     @Test fun neitherOfTwoJoinedWordsIsKept() {
-        val pending = PendingKeep().apply { undone("tail scale", "scale", "en", "I use tail ", "I use tail scale") }
-        assertNull(pending.ended("I use tail scale", "scale", "en"))
+        val pending = PendingKeep().apply { undone("tail scale", "tailscale", "scale", "en", "I use tail ", "I use tail scale") }
+        // The fix is still turned down.
+        assertEquals(true, pending.ended("I use tail scale", "scale", "en")?.joined)
     }
 
     @Test fun learnsOnlyWithTheLabOnInAFieldThatLearns() {
