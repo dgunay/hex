@@ -3,14 +3,20 @@ package ly.anoma.hex.keyboard
 import kotlin.math.exp
 
 /** Labs › Keyboard › Typing heat: how tall the fire behind the keys burns, from when keys were pressed and nothing else.
- * [heat] trails your average pace of the last several seconds, against [usual], your own (keys a second), and eases both
- * ways: no single key shows, a burst barely does, and the fire dies down over several seconds once you stop. */
+ * Nothing burns until a hot streak lights it: faster than [usual], your own pace (keys a second), and kept up. Then
+ * [heat] trails your average pace of the last several seconds, against [usual], and eases both
+ * ways, so no single key shows. It falls quicker than it builds, and quicker still once you stop. */
 internal class TypingHeat(usual: Double, private val learned: (Double) -> Unit = {}) {
     var usual = usual.coerceIn(SLOWEST, FASTEST)
         private set
     /** 0 (out) to 1 (as tall as it gets). */
     var heat = 0.0
         private set
+    /** A streak lit the fire, and it hasn't gone out since. */
+    var lit = false
+        private set
+    /** How long the pace has been a streak's, in seconds. */
+    private var streak = 0.0
     /** Keys a second, lately. */
     private var pace = 0.0
     // What [heat] itself follows: easing twice is what makes the fire's start as gentle as its end.
@@ -35,36 +41,53 @@ internal class TypingHeat(usual: Double, private val learned: (Double) -> Unit =
         }
     }
 
-    /** Moves on to [now]; whether anything burns, or is about to. */
+    /** Moves on to [now]; whether the fire is lit. */
     fun advance(now: Long): Boolean {
         val passed = now - at
         at = now
-        if (passed !in 0..FORGET_MS) { pace = 0.0; eased = 0.0; heat = 0.0; return false }
+        if (passed !in 0..FORGET_MS) { pace = 0.0; streak = 0.0; out(); return false }
         var left = passed
+        var clock = now - passed
         while (left > 0) {
             val s = minOf(left, STEP_MS) / 1000.0
             left -= STEP_MS
-            pace *= exp(-s / PACE_S)
+            // Longer than the gap between two words: you have stopped, rather than slowed.
+            clock += minOf(left + STEP_MS, STEP_MS)
+            pace *= exp(-s / if (clock - lastKey > STOPPED_MS) STOPPED_S else PACE_S)
+            if (!lit) {
+                // A slower moment costs the streak rather than ending it.
+                streak = if (pace / usual >= STREAK) streak + s else (streak - 2 * s).coerceAtLeast(0.0)
+                if (streak < STREAK_S) continue
+                lit = true; streak = 0.0
+            }
             val target = ((pace / usual - COLD) / (HOT - COLD)).coerceIn(0.0, 1.0)
-            val follow = 1 - exp(-s / EASE_S)
+            val follow = 1 - exp(-s / if (target < eased) FALL_S else RISE_S)
             eased += (target - eased) * follow
             heat += (eased - heat) * follow
         }
-        if (heat < OUT && eased < OUT && pace / usual <= COLD) { heat = 0.0; eased = 0.0; return false }
-        return true
+        if (lit && heat < OUT && eased < OUT && pace / usual <= COLD) out()
+        return lit
     }
+    private fun out() { lit = false; eased = 0.0; heat = 0.0 }
 
     companion object {
         /** A thumb typist's 54 words a minute, until yours is known. */
         const val START = 4.5
         /** A swiped word counts as five keys, the usual length of a word. */
         const val SWIPED = 5
-        private const val PACE_S = 4.0
-        private const val EASE_S = 1.2
+        private const val PACE_S = 3.5
+        private const val STOPPED_MS = 700L
+        private const val STOPPED_S = 1.0
+        private const val RISE_S = 1.2
+        private const val FALL_S = 0.45
         private const val OUT = 0.004
-        /** The shares of your usual pace where the fire starts and where it is at its tallest. */
-        private const val COLD = 0.1
-        private const val HOT = 1.2
+        /** The share of your usual pace that is a streak, and how long the average must hold it to light the fire. The
+         * average itself takes several seconds to get there, so this is about eight seconds of fast typing in all. */
+        private const val STREAK = 1.05
+        private const val STREAK_S = 2.0
+        /** The shares of your usual pace where a lit fire goes out and where it is at its tallest. */
+        private const val COLD = 0.55
+        private const val HOT = 1.35
         private const val STEP_MS = 50L
         private const val FORGET_MS = 60_000L
         private const val PAUSE_MS = 2_000L

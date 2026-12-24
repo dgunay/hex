@@ -267,7 +267,7 @@
     <string name="hex_beside">Hex button beside the keys</string>
     <string name="hex_beside_detail">When Keyboard width leaves space beside the keys, a big Hex button fills it on the Hex key\'s side: tap to dictate, hold to talk.</string>
     <string name="typing_heat">Typing heat</string>
-    <string name="typing_heat_detail">A fire behind the keys grows as you keep typing fast and dies down when you stop. How tall depends on your own usual pace, which is all Hex remembers, never what you typed.</string>
+    <string name="typing_heat_detail">Type faster than you usually do, and keep it up, to light a fire behind the keys. It dies down as you slow. Hex remembers only your usual pace, never what you typed.</string>
     <string name="slide_cancel">Slide to cancel</string>
     <string name="slide_cancel_detail">While you hold the Hex key to talk, its icon grows. Let go to write what you said, or slide it left and let go to throw it away (right, with the Hex key on the left). Slide back to keep it.</string>
     <string name="keyboard_slide_cancel">Slide to cancel</string>

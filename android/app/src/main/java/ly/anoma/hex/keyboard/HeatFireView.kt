@@ -27,7 +27,7 @@ internal class HeatFireView(context: Context, private val heat: TypingHeat) : Vi
             // 60 frames a second is smooth for fire; a 120 Hz screen needn't work for twice that.
             if (now - last >= FRAME_MS) {
                 burning = heat.advance(now)
-                risen += (now - last).coerceAtMost(100) / 1000f * (1.1f + 0.9f * heat.heat.toFloat())
+                risen += (now - last).coerceAtMost(100) / 1000f * (1.65f + 1.35f * heat.heat.toFloat())
                 last = now
                 invalidate()
             }
@@ -39,7 +39,7 @@ internal class HeatFireView(context: Context, private val heat: TypingHeat) : Vi
     fun key(count: Int) {
         val now = SystemClock.uptimeMillis()
         heat.key(now, count)
-        if (burning || !isShown) return
+        if (burning || !heat.lit || !isShown) return
         // The noise repeats nowhere near here, and small numbers keep its precision.
         burning = true; last = now; risen %= 512f
         postOnAnimation(frame)
@@ -56,6 +56,7 @@ internal class HeatFireView(context: Context, private val heat: TypingHeat) : Vi
         shader.setFloatUniform("bottom", height.toFloat())
         shader.setFloatUniform("tall", tall)
         shader.setFloatUniform("unit", UNIT_DP * density)
+        shader.setFloatUniform("cell", CELL_DP * density)
         shader.setFloatUniform("risen", risen)
         shader.setFloatUniform("strength", (size * 6f).coerceAtMost(1f))
         // Nothing burns above the tallest tongue, so nothing is worked out there.
@@ -68,6 +69,8 @@ internal class HeatFireView(context: Context, private val heat: TypingHeat) : Vi
         const val TALLEST = 0.8f
         /** About how wide a tongue of flame is. */
         const val UNIT_DP = 34f
+        /** The fire is drawn in square cells this big, in keeping with the dictation bar's dots. */
+        const val CELL_DP = 3f
 
         /** Layers of noise rise through a body that thins with height, so its edge breaks into tongues that sway, narrow and
          * come loose. The colour is the heat left at each point: pale yellow at the root, then yellow, orange and red. */
@@ -75,6 +78,7 @@ internal class HeatFireView(context: Context, private val heat: TypingHeat) : Vi
 uniform float bottom;
 uniform float tall;
 uniform float unit;
+uniform float cell;
 uniform float risen;
 uniform float strength;
 
@@ -90,8 +94,11 @@ float noise(float2 p) {
     return mix(mix(hash(i), hash(i + float2(1, 0)), f.x),
                mix(hash(i + float2(0, 1)), hash(i + float2(1, 1)), f.x), f.y);
 }
-half4 main(float2 at) {
-    float up = bottom - at.y;
+half4 main(float2 pixel) {
+    // One answer for the whole cell, counted from the bottom edge.
+    float2 at = (floor(float2(pixel.x, bottom - pixel.y) / cell) + 0.5) * cell;
+    float up = at.y;
+    at.y = bottom - up;
     float y = up / tall;
     float2 p = float2(at.x, up) / unit;
     // Tongues sway more the higher they are.
@@ -108,6 +115,9 @@ half4 main(float2 at) {
     float a = smoothstep(0.02, 0.3, left) * strength;
     // The tallest tips thin out before the drawing, or the keys' top row, ends.
     a *= (1.0 - smoothstep(1.4, 1.95, y)) * smoothstep(0.0, unit, at.y);
+    // A few steps of colour and of edge rather than a blur.
+    a = floor(a * 4.0 + 0.5) / 4.0;
+    left = floor(left * 10.0 + 0.5) / 10.0;
     if (a <= 0.0) return half4(0);
     float3 c = mix(float3(0.70, 0.07, 0.01), float3(0.98, 0.36, 0.03), smoothstep(0.05, 0.42, left));
     c = mix(c, float3(1.0, 0.72, 0.14), smoothstep(0.42, 0.85, left));

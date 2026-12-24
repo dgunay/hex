@@ -212,15 +212,16 @@ Each setting's commits still use the names it had when it was added. Commit hash
 ### Typing heat (Labs)
 
 - **Switch:** Labs › Keyboard › Typing heat (off).
-- **What:** a fire burns behind the keys, in the gaps and beside them, while you type. Its height trails your average pace
-  over the last several seconds, easing up and down, so single keys don't show and it takes about ten seconds to die out.
-  It is at its tallest, nearly the top row, about a fifth over your own usual pace, which it learns. The strip stays
-  clear. Needs Android 13; the switch isn't there before it.
+- **What:** a hot streak lights a fire behind the keys, in the gaps and beside them: about eight seconds of typing faster
+  than your own usual pace, which it learns. Its height then trails your average pace, easing up and down, so single keys
+  don't show, and is at its tallest, nearly the top row, about a third over the usual. It falls faster than it builds, is
+  out a few seconds after you stop, and then takes another streak. The strip stays clear. Needs Android 13; the switch
+  isn't there before it.
 - **Counts:** letters, marks, space and Enter, from the keys or a hardware keyboard; a swiped word is five keys. Delete
   doesn't count. Nothing shows in password fields or with Android's animations off.
 - **Keeps:** one number, the usual pace in keys a second. Never which keys.
 - **How:** `KeyboardEngine` tells the surface a key went in, which only notes the time; `TypingHeat` has the pace;
-  `HeatFireView` draws the flames with a GPU shader (AGSL), at 60 frames a second, and stops once out.
+  `HeatFireView` draws the flames in 3 dp cells with a GPU shader (AGSL), at 60 frames a second, and stops once out.
 - **Tests:** `TypingHeatTest`.
 
 ## Fixes
