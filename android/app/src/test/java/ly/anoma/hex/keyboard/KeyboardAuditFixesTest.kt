@@ -611,6 +611,25 @@ class KeyboardAuditFixesTest {
         assertTrue(h.prefs.blocked("en", "teh", "the"))
     }
 
+    @Test fun aWordAfterASlashBetweenWordsIsCorrected() {
+        for (before in listOf("every flow/", "Flow/", "(high/low/")) {
+            val h = Harness(before)
+            h.tap("teh"); h.engine.space()
+            assertEquals(before + "the ", h.editor.text.toString())
+            h.engine.delete()
+            assertEquals(before + "teh", h.editor.text.toString())
+        }
+        val marked = Harness("every ui flow/")
+        marked.tap("transitjon"); marked.engine.space()
+        assertEquals("every ui flow/transition ", marked.editor.text.toString())
+        // Links, paths, repositories, commands and "w/o" keep every letter.
+        for (before in listOf("https://", "https://github.com/", "github.com/flow/", "/usr/", "/", "yendo-eng/", "zxqv/", "w/", "flow//")) {
+            val h = Harness(before)
+            h.tap("teh"); h.engine.space()
+            assertEquals(before + "teh ", h.editor.text.toString())
+        }
+    }
+
     @Test fun takingAFixBackOnlyToRetypeTheWordDoesNotTurnItDown() {
         val h = Harness("say ")
         repeat(3) {

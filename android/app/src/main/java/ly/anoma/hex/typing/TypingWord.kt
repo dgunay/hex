@@ -637,7 +637,8 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
 
     /** Whether a letter typed after `before` starts a word the keyboard should read: after a space or
      * an opening mark (`boundary`), and in French and Italian also right after an elided article
-     * or pronoun ("l'", "qu'", "dell'"), so "l'hpmme" is read as "homme" after "l'". */
+     * or pronoun ("l'", "qu'", "dell'"), so "l'hpmme" is read as "homme" after "l'". After a slash only between
+     * words ([slashedWords]). */
     fun startsWord(before: String): Boolean {
         val last = before.lastOrNull()
         if (last == '\'' || last == '\u2019') {
@@ -647,7 +648,15 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
             val prefix = before.dropLast(1).takeLastWhile { it.isLetter() }.lowercase(Locale.ROOT)
             return prefix in elisions && before.dropLast(1 + prefix.length).lastOrNull().let { boundary(it) }
         }
-        return boundary(last)
+        return boundary(last) || (last == '/' && slashedWords(before))
+    }
+
+    /** Whether the slash ending `before` stands between words ("flow/", "red/green/"): everything since the last
+     * boundary is words of two letters or more that a dictionary knows, one slash after each. A link, a path, a
+     * repository ("https://", "/usr/", "yendo-eng/"), a command ("/btw") and "w/o" are not. */
+    private fun slashedWords(before: String): Boolean {
+        val run = before.takeLastWhile { !boundary(it) }
+        return run.dropLast(1).split('/').all { it.length >= 2 && it.all(Char::isLetter) && knows(it.lowercase(Locale.ROOT)) }
     }
 
     /** Your text replacement whose shortcut ends `before` (the text before the cursor), from the personal

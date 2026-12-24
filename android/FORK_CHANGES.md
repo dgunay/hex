@@ -237,6 +237,14 @@ The fork's fixes to upstream's code are upstream now (see [Dropped because upstr
   suggestions; `HexKeyboard.noteDone` puts back the idle hint. Voice-only mode's bar keeps its own 1.2 s.
 - **Commit:** Android Keyboard: a dictation's note leaves the strip after 5 s or when you type.
 
+### Words after a slash are corrected
+
+- **What:** "flow/transitjon" becomes "flow/transition". Upstream reads a word only after a space or an opening mark, so
+  after a slash nothing was suggested or fixed. Now it does when everything before the slash is words Hex knows.
+  Links, paths, repositories, commands ("/btw") and "w/o" still keep every letter.
+- **How:** `TypingWord.slashedWords`, asked by `startsWord`.
+- **Commit:** Android Keyboard: correct a word after a slash between words.
+
 ### Taking a fix back only to retype the word doesn't turn it down
 
 - **What:** Delete right after a fix puts back what was typed, and doing that twice stops Hex making that fix. It now
