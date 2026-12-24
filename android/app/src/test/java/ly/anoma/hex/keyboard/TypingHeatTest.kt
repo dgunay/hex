@@ -16,12 +16,12 @@ class TypingHeatTest {
         heat.type(10.0, 1.5)
         assertFalse("a burst", heat.lit)
         now += 20_000
-        heat.type(6.0, 5.0)
-        assertFalse("five quick seconds", heat.lit)
-        heat.type(6.0, 7.0)
-        assertTrue("twelve", heat.lit)
-        // Your usual pace never does, however long; nor does the same speed for someone quicker.
-        for ((usual, speed) in listOf(4.5 to 4.3, 9.0 to 6.5)) {
+        heat.type(6.0, 4.0)
+        assertFalse("four quick seconds", heat.lit)
+        heat.type(6.0, 3.0)
+        assertTrue("seven", heat.lit)
+        // An easy pace never does, however long; nor does the same speed for someone quicker.
+        for ((usual, speed) in listOf(4.5 to 3.8, 9.0 to 6.5)) {
             val other = TypingHeat(usual)
             other.type(speed, 30.0)
             assertFalse("$speed against $usual", other.lit)

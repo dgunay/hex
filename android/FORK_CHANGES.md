@@ -212,8 +212,8 @@ Each setting's commits still use the names it had when it was added. Commit hash
 ### Typing heat (Labs)
 
 - **Switch:** Labs › Keyboard › Typing heat (off).
-- **What:** a hot streak lights a fire behind the keys, in the gaps and beside them: about eight seconds of typing faster
-  than your own usual pace, which it learns. Its height then trails your average pace, easing up and down, so single keys
+- **What:** a hot streak lights a fire behind the keys, in the gaps and beside them: five to seven seconds of typing
+  faster than your own usual pace, which it learns, or longer at about that pace. Its height then trails your average pace, easing up and down, so single keys
   don't show, and is at its tallest, nearly the top row, about a third over the usual. It falls faster than it builds, is
   out a few seconds after you stop, and then takes another streak. The strip stays clear. Needs Android 13; the switch
   isn't there before it.
